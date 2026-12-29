@@ -1,0 +1,1 @@
+test_id,date,material,thickness_mm,tool_id,diameter_mm,rpm_commanded,feed_xy_mm_min,feed_z_mm_min,stepdown_mm,final_z_mm,retract_mm,feature,nominal_dimension_mm,measured_dimension_mm,error_mm,edge_quality,burning,tearout,chatter,tab_width_mm,tab_remaining_mm,gcode_path,gcode_sha256,result,notes

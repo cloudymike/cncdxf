@@ -1,0 +1,51 @@
+# Cubiko CNC — DXF to plywood cutouts
+
+Baseline proposed tag: `v0.1.0` (software configuration verified, physical cutting NOT validated).
+This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu Cubiko, 100 × 100 mm, nominal 1/16-inch basswood plywood and Universal Gcode Sender (UGS).
+
+## Start here
+
+- [Software installation and configuration](docs/software_setup.md)
+- [Machine and controller](docs/machine.md)
+- [DXF-to-G-code workflow](docs/workflow.md)
+- [Workholding and coordinate convention](docs/workholding.md)
+- [Tool library](docs/tool_library.md)
+- [Experimental machining parameters](docs/machining_parameters.md)
+- [Calibration design and plan](docs/calibration.md)
+- [Known issues](docs/known_issues.md)
+- [Preflight checklist](tests/preflight_checklist.md) and [results CSV](tests/calibration_results.csv)
+- [Change history](CHANGELOG.md)
+
+## Status
+
+**Verified by owner:** Ubuntu 26.04.1 LTS; DXF2GCODE 20240509; Cubiko GRBL export option and original LinuxCNC option both visible; parameters persist after restart; X11 alias works; process exit 0; active configuration retract is 12 mm.
+
+**Not validated:** exported G-code, actual cutting parameters, direct plunge suitability, tab generation, measured stock thickness, clamp footprints and full spindle clearance, physical air cut, actual plywood test cuts. Do not run generated files before the preflight checks.
+
+## Repository conventions
+
+- `config/grbl/`: read-only snapshots of the reported controller outputs, not commands to replay.
+- `config/dxf2gcode/original/`: clean 2024 defaults (capture from the owner's backup).
+- `config/dxf2gcode/cubiko/`: owner-captured active profile snapshots. Absolute local paths may occur in snapshots; the installer generates portable paths based on the selected repository root.
+- `tools/configure_cubiko_2024.py`: inspect with `--help`; default is dry-run. Deliberate software installation is a separate step, not required for existing working setups.
+- `designs/`: source DXF; `projects/`: CAM project files when available.
+- `gcode/`: generated files ignored by default. Only explicitly validated files with supporting test records belong under `gcode/validated/` (none yet).
+- `tests/`: test records and preflight checklist.
+- Keep timestamped backups local and excluded from Git. Review photos and paths before any public release. No license selected yet.
+
+## Initial Git commit (manual)
+
+From the existing project directory after initialization and review:
+
+```sh
+git init -b main
+git status --short --untracked-files=all
+git add README.md CHANGELOG.md AGENTS.md .gitignore config designs docs tools tests projects gcode
+git diff --cached --stat
+git diff --cached --check
+# Inspect the staged list and confirm no backups or unvalidated NC files.
+git commit -m "Establish Cubiko CNC software baseline"
+git tag -a v0.1.0 -m "Software configuration verified; machining pending"
+```
+
+Create an empty private GitHub repository yourself, then add its actual remote URL and push when ready. Do not initialize a second repository if one already exists. See the initialization package instructions for conflict handling.

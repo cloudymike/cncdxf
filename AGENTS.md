@@ -1,0 +1,22 @@
+# CNC repository instructions
+
+## Scope
+Maintain the owner's original CNC cutout workflow using native Ubuntu tools (LibreCAD, Inkscape, DXF2GCODE, UGS). Keep geometry, configuration, scripts and experimental evidence traceable. Never treat generated CNC code as approved simply because it parses or appears in UGS.
+
+## Machine and safety constraints
+- Stock Genmitsu Cubiko; configured travel X/Y/Z = 152/113/39 mm; spindle mapping 0–10000 RPM. These are controller settings, not measured usable envelopes.
+- GRBL firmware reports V44.20250807. Hard limits and homing enabled; soft limits disabled. Do not change firmware or GRBL settings without explicit owner authorization.
+- G54, G21, G90, G17, G94, Z zero at stock top, XY zero at stock min X/min Y. Check actual machine coordinates.
+- Stock nominal 100 × 100 × 1.5875 mm basswood plywood. H1 clamp height from spoilboard 10.4 mm; retract configured +12 mm; physical clearance not verified. Do not revert to 5/8 mm. Keep all cutting and low-height approach paths clear of clamps, screws and holder.
+- One physical bit per export. No unattended spindle or machine operation; never silently send G-code, jog, home, or change live settings. Require preflight, reviewed toolpaths and supervised air cut before physical cutting.
+- Software cutter offsets (not controller G41/G42), no M6, G64 or coolant commands. Negative cutting depths. Review generated code for first Z move, all movements, arc correctness, spindle timing and end behavior.
+- Confirm bit plunge capability or plan an appropriate entry; retain all loose parts/waste. Do not assume a tab exists until the exported Z path proves it.
+
+## Editing conventions
+- Use mm, mm/min, RPM, explicit signed Z and durable relative links.
+- Preserve user DXFs and photos; create a new revision for design changes. Do not add reference geometry to cutting layers.
+- Label facts as owner-verified, controller-reported, measured, proposed, or physically validated. Record actual tests in tests/calibration_results.csv; no invented results.
+- Preserve original postprocessor; derived Cubiko installer must enforce config 9.12 / postprocessor 8.1 and 12 mm retract.
+- Keep live installs separate from repository initialization. Do not overwrite user files silently; use previews, backups and explicit authorization.
+- Do not commit backups, application state, secrets or unvalidated G-code. Do not automatically commit, tag, push, or publish.
+- Run Python offline tests after script edits. Tests must use temporary mock configuration directories, never the live CNC machine.

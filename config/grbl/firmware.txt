@@ -1,0 +1,5 @@
+*** Connected to GRBL 4.20250807
+>>> $I
+[VER:V44.20250807:]
+[OPT:VMZ0L,35,254]
+ok

@@ -1,0 +1,2 @@
+# Controller snapshots
+Owner supplied these UGS console outputs in the CNC setup conversation. Transcribed verbatim, including firmware-specific labels and spelling. The date/time of query was not recorded in the output. These are observations, not an executable restore script or proof that they are original factory defaults. Do not replay the settings or change firmware. Re-query read-only `$I`, `$$`, `$G` if comparison is needed.

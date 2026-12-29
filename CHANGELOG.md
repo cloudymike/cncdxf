@@ -1,0 +1,22 @@
+# Change log
+
+## Unreleased — repository baseline preparation
+- Prepared repository documentation, owner-reported GRBL snapshots, calibration log and preflight checklist.
+- Revised configuration installer to set retract to +12 mm and derive project paths from repository location; defaults to preview.
+- Imported original user photographs and current saved calibration DXF.
+- No physical machining tests performed.
+
+## 2026-12-28 — proposed v0.1.0
+- Ubuntu migrated from 24.04 to 26.04.1 LTS (resolute); DXF2GCODE from 20191025-2 to 20240509-2build1, Inkscape to 1.4.3-0ubuntu2; LibreCAD unchanged.
+- Clean DXF2GCODE configuration regenerated (9.12 / 8.1); old configuration caused startup failure.
+- Added Cubiko GRBL postprocessor, ten-diameter tool table and prospective basswood defaults.
+- Owner verified export option, original LinuxCNC option, parameter persistence, X11 alias and exit status 0.
+- Corrected clamp view by -90 degrees; confirmed maximum installed clamp height H1 = 10.4 mm from spoilboard (supersedes 7 mm and earlier calculated estimates).
+- Owner confirmed active config axis3_retract = 12.0. Physical Z clearance remains pending.
+
+## Planned milestones
+- v0.2.0: physical setup and workholding verified.
+- v0.3.0: CAM / GRBL export reviewed and validated.
+- v0.4.0: supervised air cut successful.
+- v0.5.0: first successful plywood calibration.
+- v1.0.0: documented repeatable cutting workflow with measured results.

@@ -1,0 +1,70 @@
+# DXF2GCODE installation backups
+/config/dxf2gcode/backup-*/
+
+# Local application state
+dxf2gcode.conf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Editors
+.vscode/
+.idea/
+*~
+*.swp
+
+# Temporary and backup files
+*.bak
+*.tmp
+*.log
+backups/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Generated, unvalidated G-code
+/gcode/**/*.nc
+/gcode/**/*.ngc
+
+# Preserve selected validated G-code
+!/gcode/validated/**/*.nc
+!/gcode/validated/**/*.ngc
+
+# Local application state
+dxf2gcode.conf
+
+# Credentials
+.env
+.env.*
+
+
+# CNC repository: local state and backups
+/config/dxf2gcode/backup-*/
+/config/dxf2gcode/**/backup-*/
+backups/
+dxf2gcode.conf
+*.bak
+*.tmp
+*.log
+*~
+*.swp
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+/gcode/**/*.nc
+/gcode/**/*.ngc
+/gcode/**/*.gcode
+!/gcode/validated/**/*.nc
+!/gcode/validated/**/*.ngc
+!/gcode/validated/**/*.gcode

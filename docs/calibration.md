@@ -1,0 +1,15 @@
+# 100 mm calibration design
+
+Source: [cubiko_test_100mm.dxf](../designs/calibration/cubiko_test_100mm.dxf). The current saved revision was read with ezdxf: AutoCAD 2000, units mm, 13 modelspace entities, zero audit errors. Actual unoffset geometry spans X 15–87 mm, Y 18–80 mm. Stock is not drawn as a machining contour.
+
+| Layer | Feature | Nominal dimensions (mm) |
+|---|---|---|
+| OUTSIDE | square | 20 × 20 |
+| OUTSIDE | disk | diameter 20 |
+| OUTSIDE | notched rectangle | 15 × 20, notch 6 × 6 |
+| INSIDE | circles | diameter 4, 6, 8, 10 |
+| INSIDE | rounded slots | length 20; widths 1, 1.5, 2, 3, 4, 5 |
+
+A cutter must fit the offset: for 1.6 mm disable 1 and 1.5 mm slots; for 3 mm disable 1, 1.5 and 2 mm slots. Equal-width slots (1 mm with 1 mm bit, 3 mm with 3 mm bit) are intentional centerline test cases, not routine compensated contours; skip them in the first profile. For 1.6 mm verify even the 2 mm slot for runout/offset and use a separate test if needed.
+
+Start on separate workpieces for each bit. First test one simple contour with retained waste/part, then proceed to compatible features; measure with calipers at multiple locations after removing tabs. Record nominal vs actual values, surface condition, burning, tearout, chatter, and failures. Do not judge internal square corners against a sharp CAD corner: finite cutter radius limits them. Inspect actual compensation and stock/clamp fit in CAM and UGS; DXF structural audit does not validate machining.
