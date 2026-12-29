@@ -14,23 +14,7 @@ WORD = re.compile(r"([A-Za-z])([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
 TOOL_COMMENT = re.compile(r"^\s*Tool\s+(\d+)\b", re.I)
 
 
-@dataclass(frozen=True)
-class Clamp:
-    xmin: float
-    ymin: float
-    xmax: float
-    ymax: float
-    top_z: float
-    xy_margin: float
-    z_margin: float
-
-    def __post_init__(self):
-        if not all(math.isfinite(v) for v in vars(self).values()):
-            raise ValueError("Clamp dimensions must be finite")
-        if self.xmin >= self.xmax or self.ymin >= self.ymax:
-            raise ValueError("Clamp rectangle must have positive width and height")
-        if self.xy_margin < 0 or self.z_margin < 0:
-            raise ValueError("Clamp margins must be nonnegative")
+from fixture_geometry import Clamp, Fixture, load_fixture
 
 
 @dataclass(frozen=True)
@@ -48,11 +32,16 @@ class Limits:
     startup_seconds: float = 2.0
     arc_tolerance: float = 0.005
     clamps: tuple[Clamp, ...] = ()
+    fixture: Fixture | None = None
 
     def __post_init__(self):
         for k, v in vars(self).items():
-            if k != "clamps" and not math.isfinite(v):
+            if k not in ("clamps", "fixture") and not math.isfinite(v):
                 raise ValueError(f"{k} must be finite")
+        if self.fixture is not None:
+            if self.clamps:
+                raise ValueError("Use either a measured fixture or legacy clamp rectangles")
+            object.__setattr__(self, "clamps", self.fixture.clamps)
         if not (self.xmin < self.xmax and self.ymin < self.ymax
                 and self.min_z < 0 < self.retract <= self.max_z
                 and self.retract >= 12 and 0 < self.max_rpm <= 10000
@@ -74,6 +63,8 @@ class Report:
     moves: int = 0
     arc_moves: int = 0
     bounds: list[float] | None = None
+    fixture_id: str | None = None
+    fixture_measured_on: str | None = None
 
     @property
     def passed(self):
@@ -162,6 +153,11 @@ def validate(text: str, limits: Limits | None = None) -> Report:
         report.warn(0, "No measured clamp footprints supplied; clamp collision screening unavailable.")
     else:
         report.warn(0, "Clamp screening uses conservative rectangular swept bounds, not a 3D holder or machine model.")
+    if lim.fixture:
+        report.fixture_id = lim.fixture.fixture_id
+        report.fixture_measured_on = lim.fixture.measured_on
+        report.warn(0, "Fixture dimensions are user measurements, not independently verified; remeasure after moving clamps or changing stock/tool.")
+        report.warn(0, "Initial XY/Z position is unknown; the first lift and actual starting position require independent manual clearance verification.")
     x = y = z = None
     motion = feed = speed = None
     spindle = ended = False
@@ -256,6 +252,9 @@ def validate(text: str, limits: Limits | None = None) -> Report:
                         raise ValueError("Unknown XY: only a high Z rapid is permitted before XY positioning")
                 lowz = min(z, nz) if z is not None else nz
                 highz = max(z, nz) if z is not None else nz
+                if lim.fixture and xy and (x is None or y is None):
+                    if lowz <= lim.fixture.minimum_clearance_z + EPS:
+                        raise ValueError("First XY rapid from unknown position does not clear every fixture obstacle")
                 if motion == 0:
                     if xy and lowz < lim.retract - EPS:
                         raise ValueError("Rapid XY motion below required retract (including combined XYZ)")
@@ -289,10 +288,11 @@ def validate(text: str, limits: Limits | None = None) -> Report:
                     if bx < lim.xmin - EPS or ex > lim.xmax + EPS or by < lim.ymin - EPS or ey > lim.ymax + EPS:
                         raise ValueError("XY swept bounds outside configured work-coordinate rectangle")
                     for n, clamp in enumerate(lim.clamps, 1):
-                        if (lowz <= clamp.top_z + clamp.z_margin + EPS
-                                and bx <= clamp.xmax + clamp.xy_margin and ex >= clamp.xmin - clamp.xy_margin
-                                and by <= clamp.ymax + clamp.xy_margin and ey >= clamp.ymin - clamp.xy_margin):
-                            raise ValueError(f"Potential clamp {n} intersection (conservative swept rectangle)")
+                        # Arc endpoints may have rounded, slightly different radii.
+                        padding = lim.arc_tolerance if motion in (2, 3) else EPS
+                        if clamp.intersects_swept_box(bx, by, ex, ey, lowz, padding):
+                            label = f" {clamp.name}" if clamp.name is not None else f" {n}"
+                            raise ValueError(f"Potential clamp{label} intersection (conservative swept rectangle)")
                     report.include((bx, by, lowz, ex, ey, highz))
                 x, y, z = nx, ny, nz
                 report.moves += 1
@@ -321,12 +321,20 @@ def main(argv=None):
     p.add_argument("file", type=Path)
     for name in ("xmin", "xmax", "ymin", "ymax", "min_z", "max_z", "retract", "max_rpm", "max_xy_feed", "max_z_feed", "startup_seconds", "arc_tolerance"):
         p.add_argument("--" + name.replace("_", "-"), type=float, default=getattr(Limits(), name))
-    p.add_argument("--clamps", type=Path, help="JSON list of measured work-coordinate clamp rectangles and margins")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--clamps", type=Path, help="Legacy JSON list of work-coordinate clamp rectangles and margins")
+    group.add_argument("--fixture", type=Path, help="Measured four-clamp fixture JSON (recommended)")
+    p.add_argument("--require-fixture", action="store_true", help="Fail if a measured fixture file is not supplied")
     p.add_argument("--json", action="store_true", help="JSON findings to stdout")
     a = p.parse_args(argv)
     try:
         options = vars(a).copy()
         path, clamp_path, as_json = options.pop("file"), options.pop("clamps"), options.pop("json")
+        fixture_path, require_fixture = options.pop("fixture"), options.pop("require_fixture")
+        if require_fixture and not fixture_path:
+            raise ValueError("--require-fixture needs --fixture with a measured file")
+        if fixture_path:
+            options["fixture"] = load_fixture(fixture_path)
         if clamp_path:
             raw = json.loads(clamp_path.read_text())
             if not isinstance(raw, list) or not raw:
@@ -340,6 +348,8 @@ def main(argv=None):
         print(json.dumps({**asdict(result), "passed_static_screen": result.passed}, indent=2, allow_nan=False))
     else:
         print("PASS — limited static screen, NOT machining approval" if result.passed else "FAIL — do not run")
+        if result.fixture_id:
+            print(f"Fixture: {result.fixture_id} (measured {result.fixture_measured_on})")
         print(f"Motion blocks: {result.moves}; arcs: {result.arc_moves}")
         if result.bounds:
             print(f"Known swept bounds (xmin,ymin,zmin,xmax,ymax,zmax): {result.bounds}")
