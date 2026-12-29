@@ -38,7 +38,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 From the existing project directory after initialization and review:
 
 ```sh
-git init -b main
+git init -b master
 git status --short --untracked-files=all
 git add README.md CHANGELOG.md AGENTS.md .gitignore config designs docs tools tests projects gcode
 git diff --cached --stat
