@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""Offline, conservative screen of the Cubiko DXF2GCODE export dialect."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+EPS = 1e-7
+WORD = re.compile(r"([A-Za-z])([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
+TOOL_COMMENT = re.compile(r"^\s*Tool\s+(\d+)\b", re.I)
+
+
+@dataclass(frozen=True)
+class Clamp:
+    xmin: float
+    ymin: float
+    xmax: float
+    ymax: float
+    top_z: float
+    xy_margin: float
+    z_margin: float
+
+    def __post_init__(self):
+        if not all(math.isfinite(v) for v in vars(self).values()):
+            raise ValueError("Clamp dimensions must be finite")
+        if self.xmin >= self.xmax or self.ymin >= self.ymax:
+            raise ValueError("Clamp rectangle must have positive width and height")
+        if self.xy_margin < 0 or self.z_margin < 0:
+            raise ValueError("Clamp margins must be nonnegative")
+
+
+@dataclass(frozen=True)
+class Limits:
+    xmin: float = 0.0
+    xmax: float = 100.0
+    ymin: float = 0.0
+    ymax: float = 100.0
+    min_z: float = -1.7
+    max_z: float = 12.0
+    retract: float = 12.0
+    max_rpm: float = 10000.0
+    max_xy_feed: float = 250.0
+    max_z_feed: float = 40.0
+    startup_seconds: float = 2.0
+    arc_tolerance: float = 0.005
+    clamps: tuple[Clamp, ...] = ()
+
+    def __post_init__(self):
+        for k, v in vars(self).items():
+            if k != "clamps" and not math.isfinite(v):
+                raise ValueError(f"{k} must be finite")
+        if not (self.xmin < self.xmax and self.ymin < self.ymax
+                and self.min_z < 0 < self.retract <= self.max_z
+                and self.retract >= 12 and 0 < self.max_rpm <= 10000
+                and 0 < self.max_xy_feed <= 2000 and 0 < self.max_z_feed <= 2000
+                and self.startup_seconds >= 0 and 0 < self.arc_tolerance <= 0.01):
+            raise ValueError("Invalid limits (retract >= 12, RPM <= 10000, feeds <= 2000)")
+
+
+@dataclass
+class Finding:
+    line: int
+    message: str
+
+
+@dataclass
+class Report:
+    errors: list[Finding] = field(default_factory=list)
+    warnings: list[Finding] = field(default_factory=list)
+    moves: int = 0
+    arc_moves: int = 0
+    bounds: list[float] | None = None
+
+    @property
+    def passed(self):
+        return not self.errors
+
+    def warn(self, line, message):
+        if not any(x.message == message for x in self.warnings):
+            self.warnings.append(Finding(line, message))
+
+    def include(self, box):
+        if self.bounds is None:
+            self.bounds = list(box)
+        else:
+            self.bounds = [min(a, b) for a, b in zip(self.bounds[:3], box[:3])] + [
+                max(a, b) for a, b in zip(self.bounds[3:], box[3:])]
+
+
+def parse_line(raw):
+    """Return numeric words and comments; reject malformed/unparsed input."""
+    comments, code = [], []
+    comment = None
+    for ch in raw:
+        if comment is not None:
+            if ch == "(":
+                raise ValueError("Nested comment")
+            if ch == ")":
+                comments.append("".join(comment))
+                comment = None
+            else:
+                comment.append(ch)
+        elif ch == "(":
+            comment = []
+        elif ch == ")":
+            raise ValueError("Unmatched comment terminator")
+        elif ch == ";":
+            break
+        else:
+            code.append(ch)
+    if comment is not None:
+        raise ValueError("Unclosed comment")
+    text = "".join(code)
+    words = []
+    pos = 0
+    while pos < len(text):
+        if text[pos].isspace():
+            pos += 1
+            continue
+        match = WORD.match(text, pos)
+        if not match:
+            raise ValueError(f"Unsupported or malformed token near {text[pos:pos+16]!r}")
+        key, value = match.group(1).upper(), float(match.group(2))
+        if not math.isfinite(value):
+            raise ValueError("Non-finite word")
+        words.append((key, value))
+        pos = match.end()
+    return words, comments
+
+
+def arc_box(x, y, u, v, i, j, cw, tol):
+    cx, cy = x + i, y + j
+    r = math.hypot(i, j)
+    r_end = math.hypot(u - cx, v - cy)
+    if not math.isfinite(r + r_end) or r <= EPS or abs(r - r_end) > tol:
+        raise ValueError("Arc has zero radius or mismatched endpoint radius")
+    a, b = math.atan2(y - cy, x - cx), math.atan2(v - cy, u - cx)
+    tau = 2 * math.pi
+    full = math.hypot(x - u, y - v) <= EPS
+    sweep = (a - b if cw else b - a) % tau
+    points = [(x, y), (u, v)]
+    # Use the larger endpoint radius conservatively when rounded coordinates differ.
+    r = max(r, r_end)
+    for q in (0, math.pi/2, math.pi, 3*math.pi/2):
+        distance = (a - q if cw else q - a) % tau
+        if full or distance <= sweep + EPS:
+            points.append((cx + r * math.cos(q), cy + r * math.sin(q)))
+    return (min(p[0] for p in points), min(p[1] for p in points),
+            max(p[0] for p in points), max(p[1] for p in points))
+
+
+def validate(text: str, limits: Limits | None = None) -> Report:
+    """Fail closed on the first unsupported/unsafe block; never sends commands."""
+    lim = limits or Limits()
+    report = Report()
+    report.warn(0, "Static work-coordinate checks only; verify actual G54, machine travel, stock, tool/holder, retention and air cut.")
+    if not lim.clamps:
+        report.warn(0, "No measured clamp footprints supplied; clamp collision screening unavailable.")
+    else:
+        report.warn(0, "Clamp screening uses conservative rectangular swept bounds, not a 3D holder or machine model.")
+    x = y = z = None
+    motion = feed = speed = None
+    spindle = ended = False
+    dwell = 0.0
+    modes = set()
+    tool_id = None
+    required = {17, 21, 54, 90, 94}
+    allowed_g = required | {0, 1, 2, 3, 4, 40, 91.1}
+    allowed_m = {2, 3, 5, 30}
+    for line, raw in enumerate(text.splitlines(), 1):
+        try:
+            words, comments = parse_line(raw)
+            for comment in comments:
+                m = TOOL_COMMENT.match(comment)
+                if m:
+                    candidate = int(m.group(1))
+                    if tool_id is not None and candidate != tool_id:
+                        raise ValueError("Different tool identifiers in comments; single-tool file required")
+                    tool_id = candidate
+            if not words:
+                continue
+            if ended:
+                raise ValueError("Commands after program end")
+            g, m, w = [], [], {}
+            for key, value in words:
+                if key == "G":
+                    if value not in allowed_g:
+                        raise ValueError(f"Unsupported G{value:g}")
+                    g.append(value)
+                elif key == "M":
+                    if value not in allowed_m:
+                        raise ValueError(f"Unsupported M{value:g}")
+                    m.append(value)
+                elif key in "XYZIJFSP" and key not in w:
+                    w[key] = value
+                else:
+                    raise ValueError(f"Unsupported or duplicate word {key}")
+            if len(set(g)) != len(g) or len(set(m)) != len(m):
+                raise ValueError("Duplicate G or M command")
+            active = [v for v in g if v in (0, 1, 2, 3)]
+            if len(active) > 1 or (4 in g and active):
+                raise ValueError("Conflicting motion commands")
+            if 3 in m and 5 in m or 2 in m and 30 in m:
+                raise ValueError("Conflicting M commands")
+            modes.update(g)
+            if active:
+                motion = active[0]
+            if "F" in w:
+                feed = w["F"]
+                if not 0 < feed <= max(lim.max_xy_feed, lim.max_z_feed):
+                    raise ValueError("Feed outside configured screening limits")
+            if "S" in w:
+                new_speed = w["S"]
+                if not 0 <= new_speed <= lim.max_rpm:
+                    raise ValueError("Spindle command outside configured range")
+                if spindle and new_speed != speed:
+                    raise ValueError("Speed changes with spindle running are outside this export dialect")
+                speed = new_speed
+            if 3 in m:
+                if speed is None or speed <= 0:
+                    raise ValueError("M3 without positive verified S command")
+                spindle = True
+                dwell = 0.0
+            if 5 in m:
+                spindle = False
+                dwell = 0.0
+            has_motion = any(k in w for k in "XYZIJ")
+            if 4 in g:
+                if has_motion or m or "P" not in w or not 0 <= w["P"] <= 60:
+                    raise ValueError("G4 requires P seconds (0–60), without motion or M commands")
+                if spindle:
+                    dwell += w["P"]
+            elif "P" in w:
+                raise ValueError("P word without G4")
+            if has_motion:
+                if m:
+                    raise ValueError("Mixed M command and motion is outside this export dialect")
+                if not required <= modes:
+                    raise ValueError("Explicit G21 G90 G17 G54 G94 required before motion")
+                if motion is None:
+                    raise ValueError("Coordinates without an established motion mode")
+                nx, ny, nz = w.get("X", x), w.get("Y", y), w.get("Z", z)
+                xy = "X" in w or "Y" in w or motion in (2, 3)
+                if nz is None:
+                    raise ValueError("Motion before explicit Z positioning")
+                if not lim.min_z - EPS <= nz <= lim.max_z + EPS:
+                    raise ValueError(f"Z target {nz:g} outside configured work-Z range")
+                if x is None or y is None:
+                    if xy and (motion != 0 or nx is None or ny is None or z is None or min(z, nz) < lim.retract - EPS):
+                        raise ValueError("First XY positioning must be a high rapid after an explicit Z lift")
+                    if not xy and (motion != 0 or nz < lim.retract - EPS):
+                        raise ValueError("Unknown XY: only a high Z rapid is permitted before XY positioning")
+                lowz = min(z, nz) if z is not None else nz
+                highz = max(z, nz) if z is not None else nz
+                if motion == 0:
+                    if xy and lowz < lim.retract - EPS:
+                        raise ValueError("Rapid XY motion below required retract (including combined XYZ)")
+                    if nz < -EPS:
+                        raise ValueError("Rapid Z target below stock surface")
+                else:
+                    if feed is None:
+                        raise ValueError("Feed motion without F")
+                    if xy and feed > lim.max_xy_feed + EPS:
+                        raise ValueError("XY feed exceeds screening limit")
+                    if "Z" in w and feed > lim.max_z_feed + EPS:
+                        raise ValueError("Z feed exceeds screening limit")
+                    if lowz < -EPS:
+                        if not spindle or speed is None or speed <= 0:
+                            raise ValueError("Below-surface feed motion without active spindle")
+                        if dwell + EPS < lim.startup_seconds:
+                            raise ValueError("Insufficient programmed spindle startup dwell before cut")
+                if motion in (2, 3):
+                    if x is None or y is None or nx is None or ny is None or "Z" in w:
+                        raise ValueError("Only planar XY arcs with known start are supported")
+                    if not ("I" in w or "J" in w):
+                        raise ValueError("Arc requires incremental I/J center")
+                    bx, by, ex, ey = arc_box(x, y, nx, ny, w.get("I", 0), w.get("J", 0), motion == 2, lim.arc_tolerance)
+                    report.arc_moves += 1
+                else:
+                    if "I" in w or "J" in w:
+                        raise ValueError("I/J outside arc")
+                    if nx is not None and ny is not None:
+                        bx, by, ex, ey = min(nx,x if x is not None else nx), min(ny,y if y is not None else ny), max(nx,x if x is not None else nx), max(ny,y if y is not None else ny)
+                if nx is not None and ny is not None:
+                    if bx < lim.xmin - EPS or ex > lim.xmax + EPS or by < lim.ymin - EPS or ey > lim.ymax + EPS:
+                        raise ValueError("XY swept bounds outside configured work-coordinate rectangle")
+                    for n, clamp in enumerate(lim.clamps, 1):
+                        if (lowz <= clamp.top_z + clamp.z_margin + EPS
+                                and bx <= clamp.xmax + clamp.xy_margin and ex >= clamp.xmin - clamp.xy_margin
+                                and by <= clamp.ymax + clamp.xy_margin and ey >= clamp.ymin - clamp.xy_margin):
+                            raise ValueError(f"Potential clamp {n} intersection (conservative swept rectangle)")
+                    report.include((bx, by, lowz, ex, ey, highz))
+                x, y, z = nx, ny, nz
+                report.moves += 1
+            elif active and motion in (2, 3):
+                raise ValueError("Arc motion without geometry")
+            if 2 in m or 30 in m:
+                if spindle:
+                    raise ValueError("Program end with spindle still commanded on")
+                if z is None or z < lim.retract - EPS:
+                    raise ValueError("Program end below retract or unknown Z")
+                ended = True
+        except ValueError as exc:
+            report.errors.append(Finding(line, str(exc)))
+            return report
+    if not report.moves:
+        report.errors.append(Finding(0, "No motion blocks found"))
+    if not ended:
+        report.errors.append(Finding(0, "Missing M2/M30 program end"))
+    if tool_id is None:
+        report.warn(0, "No recognized tool-ID comment; installed physical tool must be verified.")
+    return report
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("file", type=Path)
+    for name in ("xmin", "xmax", "ymin", "ymax", "min_z", "max_z", "retract", "max_rpm", "max_xy_feed", "max_z_feed", "startup_seconds", "arc_tolerance"):
+        p.add_argument("--" + name.replace("_", "-"), type=float, default=getattr(Limits(), name))
+    p.add_argument("--clamps", type=Path, help="JSON list of measured work-coordinate clamp rectangles and margins")
+    p.add_argument("--json", action="store_true", help="JSON findings to stdout")
+    a = p.parse_args(argv)
+    try:
+        options = vars(a).copy()
+        path, clamp_path, as_json = options.pop("file"), options.pop("clamps"), options.pop("json")
+        if clamp_path:
+            raw = json.loads(clamp_path.read_text())
+            if not isinstance(raw, list) or not raw:
+                raise ValueError("Clamp JSON must contain a nonempty list")
+            options["clamps"] = tuple(Clamp(**item) for item in raw)
+        result = validate(path.read_text(encoding="utf-8-sig"), Limits(**options))
+    except (OSError, ValueError, TypeError) as exc:
+        p.exit(2, f"Input error: {exc}\n")
+    if as_json:
+        from dataclasses import asdict
+        print(json.dumps({**asdict(result), "passed_static_screen": result.passed}, indent=2, allow_nan=False))
+    else:
+        print("PASS — limited static screen, NOT machining approval" if result.passed else "FAIL — do not run")
+        print(f"Motion blocks: {result.moves}; arcs: {result.arc_moves}")
+        if result.bounds:
+            print(f"Known swept bounds (xmin,ymin,zmin,xmax,ymax,zmax): {result.bounds}")
+        for label, findings in (("ERROR", result.errors), ("WARNING", result.warnings)):
+            for finding in findings:
+                print(f"{label} line {finding.line}: {finding.message}")
+    return 0 if result.passed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

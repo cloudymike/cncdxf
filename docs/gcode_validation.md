@@ -1,0 +1,46 @@
+# Offline Cubiko G-code screen
+First review release; experimental, not a CNC safety system. No machine connection, no program modification, no live settings changes. Commands are examples for offline review only.
+
+## Run
+From the repository root with Python 3.10+ (standard library only):
+
+```sh
+python3 tools/validate_gcode.py gcode/calibration/test.nc
+python3 tools/validate_gcode.py gcode/calibration/test.nc --json
+python3 -m unittest discover -s tests -p 'test_validate_gcode.py' -v
+```
+
+Exit 0 = limited static screen passed (warnings still require review); exit 1 = rejected program, first finding reported; exit 2 = invalid configuration/file. The scanner stops at the first rejected block rather than guessing subsequent modal state. No file is ever rewritten. JSON report includes errors, warnings, count of screened motion/arc blocks, and known swept bounds in order xmin,ymin,zmin,xmax,ymax,zmax.
+
+## Default screening envelope, not a certified setup
+| Input | Default |
+|---|---:|
+| Work X/Y rectangle | 0–100 mm each |
+| Z range | -1.7 to +12 mm |
+| Minimum rapid XY height | +12 mm |
+| Maximum spindle command | 10000 RPM |
+| XY feed / Z feed limits | 250 / 40 mm/min |
+| Required programmed startup dwell before below-surface feed | 2 s |
+| Arc endpoint radius mismatch tolerance | 0.005 mm |
+
+These are the repository's experimental 1.6 mm profile and a nominal stock-coordinate envelope, **not measured travel or safe operating limits**. The original clamp H1 = 10.4 mm above spoilboard and actual plywood thickness do not establish tool/holder clearance. Defaults deliberately flag out-of-profile feed/depth/height and any XY rapid below +12—even if that rapid might in fact be physically unobstructed. Inspect all flags rather than modifying settings simply to make a file pass. The arc radius check is a screening threshold, not a reproduction of the controller's numerical acceptance test.
+
+Use explicit options after setup verification, e.g. `--max-xy-feed`, `--max-z-feed`, `--min-z`, `--max-z`, `--xmin`, `--xmax`, `--ymin`, `--ymax`. The validator refuses to reduce retract below 12 mm or exceed the configured controller RPM/axis feed limits. Limits refer to G54 with Z zero at plywood top; actual work offsets, machine coordinate limits, tool length offsets, stock, part/waste retention, stepdown and spindle speed under load cannot be established from this file alone.
+
+## Accepted subset and checks
+- Numeric compact or space-separated G-code words and parenthesized/semicolon comments; unparsed text, duplicate words, unsupported commands and conflicting modes are rejected.
+- Requires explicit G21, G90, G17, G54 and G94 before motion, and a high Z move before first XY positioning. G40 and optional G91.1 (incremental arc centers) recognized. Only G0, G1, G2, G3 and G4 motions/dwell are supported. No inch/incremental coordinates, G53/G92, tool offsets, canned cycles, probing, R arcs or helical arcs. Unsupported forms fail closed; they are not necessarily unsupported by every GRBL controller.
+- Tracks modal motion, feed, spindle command, dwell and position. Feed/rapid paths are screened against bounds; XY arcs use I/J and include quadrant extrema or full circles. Rounded radii are checked.
+- Rejects rapid XY below retract, rapid target below stock top, below-surface feed without commanded spindle and adequate dwell, and feed/RPM outside the profile. Combined XYZ is checked conservatively: Z feed limit applies to any feed block containing Z. M3, M5 and M2/M30 only; no M6, coolant or controller cutter compensation G41/G42. A recognized second tool-ID comment conflicts; actual bit identity is never inferred or verified by the script.
+- Requires spindle stopped, high retract and M2/M30 before end. No motion after end. G4 accepts P in seconds (0–60) as a deliberately restricted export dialect. Do not interpret a programmed dwell as evidence of measured spindle speed.
+- Initial actual position is unknown. Bounds only include known work XY after initial positioning. This does not prove the first physical Z move is possible or that a tool offset is clear.
+
+## Clamp checks (optional)
+Supply a JSON array via `--clamps path/to/measured_clamps.json`. Each object requires numeric fields `xmin`, `ymin`, `xmax`, `ymax`, `top_z`, `xy_margin`, `z_margin` in mm relative to actual G54. Measure all four installed clamp/screw footprints; use the maximum height in each rectangle. Margins must cover actual cutter/holder envelope and desired clearance, not just radius of nominal bit. No fixture coordinates are supplied in this repository because these are still unmeasured.
+
+The scanner rejects overlap of a conservative axis-aligned swept rectangle with an expanded obstacle where minimum Z is at/below its top plus margin. This may give false positives for diagonals/arcs. It cannot prove clearance of a spindle body or gantry. With no file it explicitly reports clamp screening unavailable.
+
+## Before cutting
+Use [the preflight checklist](../tests/preflight_checklist.md), inspect actual export in UGS, establish G54 and confirm bit entry, tabs and all motion clearances, then perform an independently verified supervised spindle-disabled air cut. No real exported NC or physical test is available yet. The tests are synthetic, including rejected commands and geometry designed to expose failures. A static PASS is not permission to run the router.
+
+For comparison of the restricted syntax with upstream GRBL modal handling, see [upstream parser](https://github.com/gnea/grbl/blob/master/grbl/gcode.c). This is a reference, not proof of the Cubiko vendor fork's behavior.
