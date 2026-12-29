@@ -4,8 +4,9 @@ The [CNC CI workflow](../.github/workflows/ci.yml) runs the full offline
 Python unittest suite on every pull request targeting master and every push
 to master, with no path filters. The stable check name is **CNC unit tests**
 (workflow: CNC CI). Both Python 3.12 and 3.14 must pass in the same job;
-3.14 matches Ubuntu 26.04's Python generation. GitHub-hosted Ubuntu 24.04
-is a test environment, not a reproduction of the CNC computer. No extra
+3.14 matches Ubuntu 26.04's Python generation. The GitHub-hosted Ubuntu
+26.04 runner matches the CNC computer's OS release, but not its installed
+packages, hardware or live configuration. No extra
 Python dependencies, Linux GUI, machine access or live settings are needed.
 Actions are pinned to commit SHAs, with a read-only repository token and
 checkout credentials not persisted.
