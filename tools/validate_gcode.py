@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 EPS = 1e-7
-WORD = re.compile(r"([A-Za-z])([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
+WORD = re.compile(r"([A-Za-z])[ \t]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
 TOOL_COMMENT = re.compile(r"^\s*Tool\s+(\d+)\b", re.I)
 
 
@@ -86,7 +86,10 @@ class Report:
 
 
 def parse_line(raw):
-    """Return numeric words and comments; reject malformed/unparsed input."""
+    """Return numeric words and comments; accept DXF2GCODE letter/value padding.
+
+    Still reject split numbers, missing values and unsupported tokens.
+    """
     comments, code = [], []
     comment = None
     for ch in raw:
