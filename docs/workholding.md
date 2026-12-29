@@ -19,14 +19,15 @@ Not to scale. XY zero is stock min X/min Y; G54 Z zero is plywood top.
 | Measurement | Value | Status |
 |---|---:|---|
 | Stock width/length | 100 × 100 mm | owner specified |
-| Thickness | 1.5875 mm | nominal, actual pending |
+| Historical nominal thickness | 1.5875 mm | nominal |
+| New batch sampled thickness | 1.90 mm | owner reported, 5 of 100 boards |
 | Clamp body | 4.34 mm | measured |
 | Overlapping tab thickness | 3.5 mm | measured |
 | Screw head protrusion | 1.6 mm | measured |
 | H1 maximum installed obstruction from spoilboard | 10.4 mm | measured, authoritative |
 | Configured rapid retract Z | +12 mm | owner confirmed |
 
-Do not add clamp thickness or screw height on top of H1: H1 is the total installed maximum. Assuming stock at 1.5875 mm directly on the same spoilboard reference, obstruction relative to stock top = 10.4 - 1.5875 = 8.8125 mm; +12 yields nominal tool-tip clearance 3.1875 mm. This supersedes prior 5/8/10 mm suggestions. Measure actual stock thickness and verify available upward travel, spindle/collet envelope, tool stick-out and every travel segment physically. The configured 39 mm Z stroke does not guarantee +12 is reachable.
+Do not add clamp thickness or screw height on top of H1: H1 is the total installed maximum. Assuming 1.9 mm stock directly on the same spoilboard reference and unchanged installed H1, obstruction relative to stock top = 10.4 - 1.9 = 8.5 mm; +12 yields nominal tool-tip clearance 3.5 mm, or 1.5 mm remaining after a proposed 2 mm Z allowance. These are conditional calculations, not new installed measurements. Remeasure H1 for the new batch and any backing. This supersedes prior 5/8/10 mm suggestions. Measure actual stock thickness and verify available upward travel, spindle/collet envelope, tool stick-out and every travel segment physically. The configured 39 mm Z stroke does not guarantee +12 is reachable.
 
 Proposed design envelope 10–90 mm on both axes is not a verified clamp exclusion zone. Check cutter offsets, entry paths, rapid paths, clamp/screw footprints and collet radius. Prefer routing away from clamps rather than crossing them. Never jog down above hardware. The 1 mm approach height is only for already clear cut locations, not clamp crossing.
 

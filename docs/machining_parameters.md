@@ -9,13 +9,37 @@ No physical cuts have yet validated these candidate settings. Values represent t
 | XY feed (mm/min) | 150 | 250 | 350 |
 | Z feed (mm/min) | 30 | 40 | 60 |
 | Maximum stepdown (mm) | 0.3 | 0.5 | 0.6 |
-| Provisional final Z (mm) | -1.7 | -1.7 | -1.7 |
+| Provisional final Z (mm) | -2.0 | -2.0 | -2.0 |
 | Required retract candidate (mm) | +12 | +12 | +12 |
 | Proposed tab width (mm) | 2 | 2 | 3 |
 | Proposed remaining tab material (mm) | 0.4 | 0.4 | 0.4 |
 
 Other previously discussed starting profiles: 0.8 mm (100 XY, 20 Z, 0.2 step), 2.0 mm (300 XY, 50 Z, 0.5 step); remaining diameters have no specific feed profile yet.
 
-The configured main defaults are 1.6 mm, 10000 RPM, 250/40 feeds, -0.5 slice, -1.7 final, 0 surface, +1 mm slow approach, +12 mm retract, scale 1.0. For nominal stock, -1.7 implies 0.1125 mm overcut; actual thickness/flatness and backing determine final Z. For 1.6 mm, anticipated depth sequence -0.5, -1.0, -1.5, -1.7; verify actual code. A tab leaving 0.4 mm material would nominally stop at -1.1875 mm (relative to stock surface), NOT at -1.3 based solely on final Z without accounting for overcut. Confirm actual tab interpretation in exported paths.
+The owner sampled five boards from the new 100-board batch; all measured
+1.9 mm. See the [material batch record](../config/materials/basswood_batch_2026-12-29.md).
+The proposed repository defaults are 1.6 mm, 10000 RPM, 250/40 feeds,
+-0.5 slice, -2.0 final, 0 surface, +1 mm slow approach, +12 mm retract,
+scale 1.0. The recorded live configuration is still the historical
+-1.7 mm profile until the owner deliberately changes it.
+
+For actual 1.9 mm stock, -2.0 implies a proposed 0.1 mm overcut into suitable
+sacrificial backing; actual thickness, flatness and backing determine
+final Z. Confirm the backing and hardware clearance before applying a
+through-cut profile. Anticipated sequence for the 1.6 mm bit: -0.5,
+-1.0, -1.5, -2.0; verify actual code. A tab leaving 0.4 mm material
+would stop at -1.5 mm, based on actual stock thickness, not final cut Z.
+Confirm actual tab interpretation and retention in exported paths.
+
+To calculate a different provisional final Z for another measured batch,
+supply `--stock-thickness-mm` and `--overcut-mm` to the installer
+and validator. Defaults are 1.9 and 0.1 mm; the calculated depth rounds
+outward to the export precision of 0.001 mm. The calculator rejects a
+depth plus 12 mm retract exceeding the reported 39 mm Z stroke, which
+is a theoretical limit only. Do not treat this arithmetic as proof of
+physical travel or clearance. The validator also retains explicit
+`--min-z` for other reviewed jobs. Backing is not included in stock
+thickness for this cut-depth calculation; it is included in the
+fixture stock-top measurement.
 
 Actual chip load is not determined because flute/edge count and actual RPM are unknown. Record milling performance in the CSV; change one parameter at a time, check edge quality, vibration, heat and dimensional accuracy. Stop if workholding loosens or the bit/stock behaves unexpectedly.

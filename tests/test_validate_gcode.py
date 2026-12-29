@@ -63,7 +63,7 @@ class ValidatorTests(unittest.TestCase):
         self.assert_error(GOOD.replace("G1 X30 Y20","G0 X30 Y20 Z12"), "Rapid XY")
 
     def test_depth_feed_speed_limits(self):
-        for replacement, msg in (("G1 Z-2","Z target"),("G1 Z-.5 F41","Z feed"),
+        for replacement, msg in (("G1 Z-2.001","Z target"),("G1 Z-.5 F41","Z feed"),
                                  ("G0 Z-.2","Rapid Z"),("G1 Z-.5 F900","Feed outside")):
             self.assert_error(GOOD.replace("G1 Z-.5",replacement),msg)
         self.assert_error(GOOD.replace("S10000","S10001"),"Spindle command")

@@ -35,9 +35,23 @@ python3 tools/configure_cubiko_2024.py
 ```
 Only when intentionally installing, close the GUI, review the preview and execute with `--apply`. The installer uses its repository location (or `--project`) and checks versions, backs up the active configuration, preserves LinuxCNC, and modifies only the two planned active files. It refuses replacing a different existing Cubiko file unless `--replace-custom` is supplied. Main tool table is intentionally replaced on apply; preserve special tools before using this installer. Never run apply merely to initialize Git.
 
+The newly proposed 1.9 mm batch uses default final Z -2.0 mm, not the
+historical active profile's -1.7 mm. The owner-captured snapshot remains
+unchanged; [proposed reference configuration](../config/dxf2gcode/cubiko/config_1p9mm_proposed.cfg)
+is a comparison file, not a live capture or installation instructions.
+For another batch, preview with explicit measured thickness and overcut:
+
+```sh
+python3 tools/configure_cubiko_2024.py --stock-thickness-mm 1.9 --overcut-mm 0.1
+```
+
+Both arguments are optional; the example uses the current defaults.
+Review the diff, actual material, backing and clearances before any
+deliberate apply. The installer does not measure the machine.
+
 ## Verification
 - Both export choices appear: LinuxCNC (*.ngc), Cubiko GRBL (*.nc).
-- Default 1.6 mm bit and ten unique diameters (plus tool 1 alias); mm, 10000 RPM, 250/40 feeds, -0.5 step, -1.7 provisional final, +12 retract.
+- Default 1.6 mm bit and ten unique diameters (plus tool 1 alias); mm, 10000 RPM, 250/40 feeds, -0.5 step, proposed -2.0 final for the 1.9 mm batch, +12 retract (previous active -1.7; verify before use).
 - CAM compensation enabled by setting `done_by_machine=False`; automatic compensation and TSP disabled; explicitly select appropriate side and order.
 - Restart and confirm persistence. Export a test file and review every movement before using UGS.
 - Known X11 workaround and shutdown exception: [known issues](known_issues.md).
