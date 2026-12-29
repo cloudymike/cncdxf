@@ -10,6 +10,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [DXF-to-G-code workflow](docs/workflow.md)
 - [Workholding and coordinate convention](docs/workholding.md)
 - [Tool library](docs/tool_library.md)
+- [Current material batch](config/materials/basswood_batch_2026-12-29.md) — 1.9 mm sampled thickness
 - [Experimental machining parameters](docs/machining_parameters.md)
 - [Calibration design and plan](docs/calibration.md)
 - [Known issues](docs/known_issues.md)
@@ -20,13 +21,13 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 **Verified by owner:** Ubuntu 26.04.1 LTS; DXF2GCODE 20240509; Cubiko GRBL export option and original LinuxCNC option both visible; parameters persist after restart; X11 alias works; process exit 0; active configuration retract is 12 mm.
 
-**Not validated:** exported G-code, actual cutting parameters, direct plunge suitability, tab generation, measured stock thickness, clamp footprints and full spindle clearance, physical air cut, actual plywood test cuts. Do not run generated files before the preflight checks.
+**Not validated:** exported G-code, actual cutting parameters, direct plunge suitability, tab generation, per-job stock thickness (five samples from the new batch measured 1.9 mm), clamp footprints and full spindle clearance, physical air cut, actual plywood test cuts. Do not run generated files before the preflight checks.
 
 ## Repository conventions
 
 - `config/grbl/`: read-only snapshots of the reported controller outputs, not commands to replay.
 - `config/dxf2gcode/original/`: clean 2024 defaults (capture from the owner's backup).
-- `config/dxf2gcode/cubiko/`: owner-captured active profile snapshots. Absolute local paths may occur in snapshots; the installer generates portable paths based on the selected repository root.
+- `config/dxf2gcode/cubiko/`: owner-captured active profile snapshots and separately labeled proposed reference configuration. Absolute local paths may occur in snapshots; the installer generates portable paths based on the selected repository root.
 - `tools/configure_cubiko_2024.py`: inspect with `--help`; default is dry-run. Deliberate software installation is a separate step, not required for existing working setups.
 - `designs/`: source DXF; `projects/`: CAM project files when available.
 - `gcode/`: generated files ignored by default. Only explicitly validated files with supporting test records belong under `gcode/validated/` (none yet).

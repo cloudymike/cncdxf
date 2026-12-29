@@ -59,13 +59,14 @@ The owner previously measured the following:
 | Clamp body thickness | 4.34 mm |
 | Overlapping tab thickness | 3.5 mm |
 | Screw head height | 1.6 mm |
-| Nominal plywood thickness | 1.5875 mm |
+| Historical nominal plywood thickness | 1.5875 mm |
+| New batch measured sample (5 boards) | 1.90 mm |
 | Configured retract relative to stock top | +12 mm |
 
 The first four are owner measurements, not a new measurement of each installed
 assembly. H1 already includes the installed maximum; do not add body or screw
 height to it. The fixture template intentionally does not fill in these heights
-because reinstallation and clamp position can change them.
+because reinstallation and clamp position can change them. See the [batch record](../config/materials/basswood_batch_2026-12-29.md). Enter the actual stock top height for the installed job, not the sample value if backing or stock thickness differs.
 
 Measure also the following setup-level quantities:
 

@@ -8,6 +8,7 @@ import os
 import tempfile
 import re
 import shutil
+from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock, depth_text
 
 def replace(text, key, value):
     pattern = rf'(?m)^([ \t]*{re.escape(key)}[ \t]*=[ \t]*).*$'
@@ -25,10 +26,12 @@ def update(text, values):
         text = replace(text, key, value)
     return text
 
-def prepare(a, b, project):
+def prepare(a, b, project, final_z=None):
+    if final_z is None:
+        final_z = final_z_for_stock()
     version(a, '9.12')
     version(b, '8.1')
-    a = update(a, dict(import_dir=project/'designs', output_dir=project/'gcode', project_dir=project/'projects', autosave_path='False', axis3_retract='12.0', axis3_safe_margin='1.0', axis3_start_mill_depth='0.0', axis3_slice_depth='-0.5', axis3_mill_depth='-1.7', f_g1_plane='250.0', f_g1_depth='40.0', done_by_machine='False', automatic_cutter_compensation='False', default_TSP='False', tool_units='mm', std_scale='1.0'))
+    a = update(a, dict(import_dir=project/'designs', output_dir=project/'gcode', project_dir=project/'projects', autosave_path='False', axis3_retract='12.0', axis3_safe_margin='1.0', axis3_start_mill_depth='0.0', axis3_slice_depth='-0.5', axis3_mill_depth=depth_text(final_z), f_g1_plane='250.0', f_g1_depth='40.0', done_by_machine='False', automatic_cutter_compensation='False', default_TSP='False', tool_units='mm', std_scale='1.0'))
     tools = '[Tool_Parameters]\n'
     for n in [1,8,10,12,14,16,18,20,22,24,30]:
         tools += f'    [[{n}]]\n        diameter = {1.6 if n == 1 else n/10:.1f}\n        speed = 10000.0\n        start_radius = 0.2\n\n'
@@ -54,6 +57,10 @@ def run():
                         help="repository root (default: parent of tools/)")
     parser.add_argument("--config-root", type=Path, default=Path.home()/".config/dxf2gcode",
                         help="DXF2GCODE profile root")
+    parser.add_argument("--stock-thickness-mm", default=DEFAULT_THICKNESS_MM,
+                        help="measured stock thickness (default 1.9 mm)")
+    parser.add_argument("--overcut-mm", default=DEFAULT_OVERCUT_MM,
+                        help="proposed penetration into suitable backing (default 0.1 mm)")
     parser.add_argument("--apply", action="store_true", help="actually install; close DXF2GCODE first")
     parser.add_argument("--replace-custom", action="store_true", help="permit replacing a different Cubiko postprocessor after backup")
     args = parser.parse_args()
@@ -66,7 +73,9 @@ def run():
         if any(p.is_symlink() or p.parent.is_symlink() for p in (main, post, custom)):
             raise ValueError("Refusing symlink configuration paths")
         old_main, old_post = main.read_text(), post.read_text()
-        a,b = prepare(old_main, old_post, project)
+        final_z = final_z_for_stock(args.stock_thickness_mm, args.overcut_mm)
+        print(f"Provisional final work Z: {depth_text(final_z)} mm; verify backing, travel and actual stock before machining.")
+        a,b = prepare(old_main, old_post, project, final_z)
         old_custom = custom.read_text() if custom.exists() else None
         changes = [(p, old, new) for p, old, new in [(main,old_main,a),(custom,old_custom,b)] if old != new]
         for p,old,new in changes:

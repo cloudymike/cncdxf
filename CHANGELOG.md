@@ -1,5 +1,11 @@
 # Change log
 
+## Unreleased — material batch update
+- Owner measured five boards from a new 100-board batch; all reported 1.9 mm. Recorded sample data separately from physical calibration results.
+- Proposed final Z -2.0 mm (0.1 mm overcut into suitable backing); retain +12 mm retract and default feeds/stepdown.
+- Shared configurable stock-depth calculation and CLI options for installer/validator; preserve historical owner-captured configuration and add a labeled proposed reference.
+- No live installation or physical machining performed.
+
 ## Unreleased — repository baseline preparation
 - Prepared repository documentation, owner-reported GRBL snapshots, calibration log and preflight checklist.
 - Revised configuration installer to set retract to +12 mm and derive project paths from repository location; defaults to preview.

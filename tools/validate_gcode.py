@@ -15,6 +15,7 @@ TOOL_COMMENT = re.compile(r"^\s*Tool\s+(\d+)\b", re.I)
 
 
 from fixture_geometry import Clamp, Fixture, load_fixture
+from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,7 @@ class Limits:
     xmax: float = 100.0
     ymin: float = 0.0
     ymax: float = 100.0
-    min_z: float = -1.7
+    min_z: float = float(final_z_for_stock())
     max_z: float = 12.0
     retract: float = 12.0
     max_rpm: float = 10000.0
@@ -319,8 +320,11 @@ def validate(text: str, limits: Limits | None = None) -> Report:
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("file", type=Path)
-    for name in ("xmin", "xmax", "ymin", "ymax", "min_z", "max_z", "retract", "max_rpm", "max_xy_feed", "max_z_feed", "startup_seconds", "arc_tolerance"):
+    for name in ("xmin", "xmax", "ymin", "ymax", "max_z", "retract", "max_rpm", "max_xy_feed", "max_z_feed", "startup_seconds", "arc_tolerance"):
         p.add_argument("--" + name.replace("_", "-"), type=float, default=getattr(Limits(), name))
+    p.add_argument("--min-z", type=float, help="Explicit minimum work Z (overrides default profile)")
+    p.add_argument("--stock-thickness-mm", help="Measured stock thickness for calculated minimum Z")
+    p.add_argument("--overcut-mm", help="Proposed backing penetration for calculated minimum Z")
     group = p.add_mutually_exclusive_group()
     group.add_argument("--clamps", type=Path, help="Legacy JSON list of work-coordinate clamp rectangles and margins")
     group.add_argument("--fixture", type=Path, help="Measured four-clamp fixture JSON (recommended)")
@@ -331,6 +335,13 @@ def main(argv=None):
         options = vars(a).copy()
         path, clamp_path, as_json = options.pop("file"), options.pop("clamps"), options.pop("json")
         fixture_path, require_fixture = options.pop("fixture"), options.pop("require_fixture")
+        thickness, overcut = options.pop("stock_thickness_mm"), options.pop("overcut_mm")
+        if options["min_z"] is not None and (thickness is not None or overcut is not None):
+            raise ValueError("Use --min-z or stock thickness/overcut, not both")
+        if options["min_z"] is None:
+            options["min_z"] = float(final_z_for_stock(
+                DEFAULT_THICKNESS_MM if thickness is None else thickness,
+                DEFAULT_OVERCUT_MM if overcut is None else overcut))
         if require_fixture and not fixture_path:
             raise ValueError("--require-fixture needs --fixture with a measured file")
         if fixture_path:

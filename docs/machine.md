@@ -20,3 +20,5 @@ Stock SainSmart Genmitsu Cubiko, stock spindle, 1/8-inch tool shanks, UGS contro
 The configured 800 steps/mm implies a theoretical command increment of 0.00125 mm, not machining accuracy. Actual usable travel, spindle RPM, runout, backlash and accuracy remain unmeasured. Target ±0.1 mm for early dimensional evaluation, not a claimed tolerance.
 
 Machine coordinates and G54 stock coordinates are different. Home per the machine instructions, check direction and establish stock origin; do not rely on soft limits (disabled). No GRBL controller modifications are part of this project. The fourth-axis and probe-specific settings are recorded but not used in this workflow.
+
+Material: historical nominal 1/16-inch basswood plywood, 100 × 100 mm; current owner-reported sample 1.9 mm (five of 100 boards). See [batch record](../config/materials/basswood_batch_2026-12-29.md); verify each job independently.

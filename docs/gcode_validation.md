@@ -16,16 +16,24 @@ Exit 0 = limited static screen passed (warnings still require review); exit 1 = 
 | Input | Default |
 |---|---:|
 | Work X/Y rectangle | 0–100 mm each |
-| Z range | -1.7 to +12 mm |
+| Z range | -2.0 to +12 mm |
 | Minimum rapid XY height | +12 mm |
 | Maximum spindle command | 10000 RPM |
 | XY feed / Z feed limits | 250 / 40 mm/min |
 | Required programmed startup dwell before below-surface feed | 2 s |
 | Arc endpoint radius mismatch tolerance | 0.005 mm |
 
-These are the repository's experimental 1.6 mm profile and a nominal stock-coordinate envelope, **not measured travel or safe operating limits**. The original clamp H1 = 10.4 mm above spoilboard and actual plywood thickness do not establish tool/holder clearance. Defaults deliberately flag out-of-profile feed/depth/height and any XY rapid below +12—even if that rapid might in fact be physically unobstructed. Inspect all flags rather than modifying settings simply to make a file pass. The arc radius check is a screening threshold, not a reproduction of the controller's numerical acceptance test.
+These are the repository's experimental 1.6 mm profile for the owner-reported 1.9 mm batch and a nominal stock-coordinate envelope, **not measured travel or safe operating limits**. The original clamp H1 = 10.4 mm above spoilboard and actual plywood thickness do not establish tool/holder clearance. Defaults deliberately flag out-of-profile feed/depth/height and any XY rapid below +12—even if that rapid might in fact be physically unobstructed. Inspect all flags rather than modifying settings simply to make a file pass. The arc radius check is a screening threshold, not a reproduction of the controller's numerical acceptance test.
 
 Use explicit options after setup verification, e.g. `--max-xy-feed`, `--max-z-feed`, `--min-z`, `--max-z`, `--xmin`, `--xmax`, `--ymin`, `--ymax`. The validator refuses to reduce retract below 12 mm or exceed the configured controller RPM/axis feed limits. Limits refer to G54 with Z zero at plywood top; actual work offsets, machine coordinate limits, tool length offsets, stock, part/waste retention, stepdown and spindle speed under load cannot be established from this file alone.
+
+For a different measured stock thickness, use
+`--stock-thickness-mm 1.9 --overcut-mm 0.1` (shown with current defaults).
+The computed minimum Z uses the same depth calculation as the installer,
+rounded outward to 0.001 mm. Alternatively, specify `--min-z` explicitly;
+do not combine these options. Stock thickness here excludes backing.
+The fixture schema independently uses the total stock-top height above
+the spoilboard, including backing. See [machining parameters](machining_parameters.md).
 
 ## Accepted subset and checks
 - Numeric compact or space-separated G-code words and parenthesized/semicolon comments; unparsed text, duplicate words, unsupported commands and conflicting modes are rejected.
