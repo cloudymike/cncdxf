@@ -5,7 +5,7 @@ Job / date: ______  DXF revision: ______  NC hash: ______  Bit: ______
 - [ ] Inspect machine, guards/enclosure, extraction, eye/hearing protection and stop control; follow manufacturer instructions. Keep hands clear of moving equipment.
 - [ ] Confirm tool condition, secure collet and appropriate tool stick-out; verify entry capability (do not assume cross-cut bits can plunge).
 - [ ] Measure plywood thickness at several points; verify flatness, sacrificial backing and secure clamps.
-- [ ] Record the current four-clamp [fixture geometry](../docs/fixture_geometry.md) and tool/holder envelope; replace measurements if the setup changes.
+- [ ] Record the current four-clamp [fixture geometry](../docs/fixture_geometry.md) and tool/holder envelope; replace measurements if the setup changes. For schema 2 independently verify actual cutter/shank diameters, tip-to-collet stick-out and the entire upper/lower envelope, including any wider shoulder or hardware; if uncertain use the full-envelope model.
 - [ ] Verify clamp/screw locations, H1, and actual clearance of cutter, holder and spindle; verify +12 mm reachable in current setup. Avoid clamps at all low Z heights.
 - [ ] Home and check machine position; G54 min X/min Y at stock corner, Z top of stock; confirm units and directions. Soft limits disabled.
 - [ ] Secure waste and cutouts (verified tabs or other appropriate retention).

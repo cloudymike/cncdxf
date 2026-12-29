@@ -51,7 +51,7 @@ For job-specific use, prefer the measured four-clamp fixture schema. See
 python3 tools/validate_gcode.py path/to/export.nc --fixture config/fixtures/job-measured.json --require-fixture
 ```
 
-The unmeasured template is deliberately rejected. The new schema converts
+Schema 1 uses the full envelope at all heights. Schema 2 is opt-in via the separate [height-aware measured fixture](../config/fixtures/job-measured-height-aware.json) and checks lower cutter/shank and upper collet/spindle envelopes at their respective minimum swept heights. Both retain conservative rectangular swept bounds; see the [height-aware schema notes](fixture_geometry.md#height-aware-fixture-schema-version-2). The unmeasured template is deliberately rejected. The new schema converts
 installed heights from the spoilboard datum, expands footprints by the
 measured tool/holder envelope and clearance allowances, and identifies
 the affected clamp by name. The first unknown-XY rapid must clear all
@@ -60,7 +60,7 @@ require independent physical verification. The legacy option below
 does not establish a complete four-clamp measurement record.
 
 ### Legacy rectangle list
-Supply a JSON array via `--clamps path/to/measured_clamps.json`. Each object requires numeric fields `xmin`, `ymin`, `xmax`, `ymax`, `top_z`, `xy_margin`, `z_margin` in mm relative to actual G54. Measure all four installed clamp/screw footprints; use the maximum height in each rectangle. Margins must cover actual cutter/holder envelope and desired clearance, not just radius of nominal bit. No fixture coordinates are supplied in this repository because these are still unmeasured.
+Supply a JSON array via `--clamps path/to/measured_clamps.json`. Each object requires numeric fields `xmin`, `ymin`, `xmax`, `ymax`, `top_z`, `xy_margin`, `z_margin` in mm relative to actual G54. Measure all four installed clamp/screw footprints; use the maximum height in each rectangle. Margins must cover actual cutter/holder envelope and desired clearance, not just radius of nominal bit. The owner-reported four-clamp coordinates are recorded in the measured fixture files; remeasure whenever the actual installation changes.
 
 The scanner rejects overlap of a conservative axis-aligned swept rectangle with an expanded obstacle where minimum Z is at/below its top plus margin. This may give false positives for diagonals/arcs. It cannot prove clearance of a spindle body or gantry. With no file it explicitly reports clamp screening unavailable.
 
