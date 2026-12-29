@@ -5,6 +5,7 @@ Job / date: ______  DXF revision: ______  NC hash: ______  Bit: ______
 - [ ] Inspect machine, guards/enclosure, extraction, eye/hearing protection and stop control; follow manufacturer instructions. Keep hands clear of moving equipment.
 - [ ] Confirm tool condition, secure collet and appropriate tool stick-out; verify entry capability (do not assume cross-cut bits can plunge).
 - [ ] Measure plywood thickness at several points; verify flatness, sacrificial backing and secure clamps.
+- [ ] Record the current four-clamp [fixture geometry](../docs/fixture_geometry.md) and tool/holder envelope; replace measurements if the setup changes.
 - [ ] Verify clamp/screw locations, H1, and actual clearance of cutter, holder and spindle; verify +12 mm reachable in current setup. Avoid clamps at all low Z heights.
 - [ ] Home and check machine position; G54 min X/min Y at stock corner, Z top of stock; confirm units and directions. Soft limits disabled.
 - [ ] Secure waste and cutouts (verified tabs or other appropriate retention).
@@ -14,6 +15,7 @@ Job / date: ______  DXF revision: ______  NC hash: ______  Bit: ______
 - [ ] Set experimental profile adjusted for measured thickness; inspect all compensated geometry and entry moves.
 - [ ] Select Cubiko GRBL export, not LinuxCNC; verify actual modes, no unsupported commands or auto tool changes.
 - [ ] Inspect first/last moves, spindle speed and delay, every rapid XY travel and Z retract, all cutting/plunge depths and tab raises; verify arc handling.
+- [ ] Run offline validator with the current measured fixture and `--require-fixture`; investigate every finding and record fixture/NC hashes. A static pass is not physical clearance.
 - [ ] Visualize program in UGS; independently check physical envelope, travel limits and machine/work-coordinate offsets.
 - [ ] Conduct supervised spindle-disabled air cut with verified clearance and upper travel; restore and independently check G54 and spindle configuration afterward.
 - [ ] No outstanding collision or retention concerns. If any check fails, stop and investigate before machining.

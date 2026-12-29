@@ -31,3 +31,5 @@ Do not add clamp thickness or screw height on top of H1: H1 is the total install
 Proposed design envelope 10–90 mm on both axes is not a verified clamp exclusion zone. Check cutter offsets, entry paths, rapid paths, clamp/screw footprints and collet radius. Prefer routing away from clamps rather than crossing them. Never jog down above hardware. The 1 mm approach height is only for already clear cut locations, not clamp crossing.
 
 Verify flatness and security with spindle off. Retain both finished pieces and internal waste. The plastic spoilboard may melt or be damaged by overcut; use a suitable sacrificial backing if needed, avoid screws and holes, and measure final depth after stock/backing are installed. Recalculate Z clearance and check upper travel if backing changes stock height.
+
+Record measured installed clamp/screw footprints and the tool envelope using the [fixture geometry template and procedure](fixture_geometry.md). The template has no assumed XY coordinates and is rejected until measured.
