@@ -1,8 +1,8 @@
 # Measured four-clamp fixture geometry
 
 The [reference photograph and corrected axis convention](workholding.md)
-describe four movable clamps on the Cubiko spoilboard. Their installed XY
-footprints are not yet measured. This feature is an offline collision
+describe four movable clamps on the Cubiko spoilboard. The owner has recorded installed XY
+footprints in the [measured schema-1 fixture](../config/fixtures/job-measured.json). This feature is an offline collision
 **screen**, not a clearance certificate or a machine-control system.
 
 ## Measurement record
@@ -135,6 +135,95 @@ minimum retract and other motion limits are unchanged.
 Record the actual fixture file and its hash with the NC file and setup notes
 (e.g. `sha256sum config/fixtures/job-measured.json path/to/export.nc`).
 The tool does not verify real-world provenance or compare against a physical
-machine. No actual measured fixture or physical cut has been validated yet.
+machine. The owner-reported fixture file passes schema validation; no physical clearance or cut has been validated yet.
 Complete the [preflight checklist](../tests/preflight_checklist.md) before any
 machine operation.
+
+## Height-aware fixture schema (version 2)
+
+The original [measured fixture](../config/fixtures/job-measured.json) is
+preserved as schema 1. It uses the full 10 mm radius from the tool tip
+upward. Schema 2 is opt-in and has three additional required numeric
+fields, all in mm. Use the separate
+[height-aware template](../config/fixtures/four_clamp_height_aware_template.json)
+for future setups, or the [owner-reported reference setup](../config/fixtures/job-measured-height-aware.json)
+for comparison, after confirming it describes the current installation:
+
+| Field | Reference value | Meaning |
+|---|---:|---|
+| schema_version | 2 | Selects the two-segment model |
+| tool_shank_diameter_mm | 3.175 | 1/8-inch shank, owner confirmed |
+| tool_stickout_mm | 20.0 | Tip to bottom of collet nut, owner reported |
+| collet_envelope_diameter_mm | 20.0 | Owner-reported diameter (10 mm radius) |
+| envelope_radius_mm | 10.0 | Upper assembly radius; must match half the collet envelope diameter |
+
+The fields refer to the **entire installed envelope**, not just catalog
+dimensions. The lower segment is conservatively modeled from the tip to
+the bottom of the collet as a cylinder of radius
+`max(tool_diameter_mm, tool_shank_diameter_mm) / 2`.
+The upper segment begins at the bottom of the collet and extends upward
+without limit at the recorded upper envelope radius. Confirm no wider
+part below the collet (e.g. tool shoulder) and that the entire relevant
+upper assembly is bounded by the entered radius. If not, use the full
+envelope model or revise the dimensions rather than reducing the radius.
+No additional vertical transitions are inferred from the cutter photo.
+
+For each movement, each segment is checked against each expanded clamp
+rectangle using the minimum tool-tip Z over that movement, plus the
+segment's height offset (0 for the lower segment, stick-out for the upper).
+The XY radius allowance is applied independently to each segment. The
+same positive XY/Z margins apply to both. Contact at either expanded
+boundary rejects the motion, including arcs and combined XYZ movements.
+Independent minimum Z and XY swept bounds are deliberately conservative,
+even when those extremes do not happen simultaneously. Obstacles are
+modeled as extending down from their maximum top height; no clearance
+under a clamp is inferred. Negative Z depths are not exempt.
+
+The first XY rapid still requires the tip to clear **every** obstacle,
+and the unknown initial lift still requires manual review. Existing work
+bounds, +12 mm minimum rapid retract, feed and depth checks remain unchanged.
+A schema-2 file missing any required geometry or with conflicting diameters
+is rejected; no silent fallback. Schema 1 and legacy `--clamps` still use
+the full envelope; old files need no changes.
+
+### Reference setup arithmetic (not a physical validation)
+
+Assuming the measured configuration remains installed, with stock top
+1.9 mm above the spoilboard, H1 10.4 mm, 2 mm XY and Z allowances,
+and proposed deepest work Z -2.0 mm:
+
+- Clamp top relative to work zero: +8.5 mm; screening threshold +10.5 mm.
+- At tool-tip Z -2.0, the collet bottom is +18.0 mm. Its nominal clearance
+  above the clamp top is 9.5 mm, or 7.5 mm beyond the Z allowance.
+- The lower envelope radius is 1.5875 mm and its expanded XY margin
+  is 3.5875 mm. The upper margin remains 12 mm whenever the upper
+  segment's minimum Z reaches the clamp threshold.
+- At the stated deepest depth, the central unobstructed vertical strip
+  in this rectangular model is between X 8.0875 and 91.9125 (width
+  83.825 mm) and the central horizontal strip is between Y 24.5875
+  and 80.4125 (height 55.825 mm). Boundaries are excluded. These are
+  calculated tool-center regions, not machine-travel limits.
+- The 12 mm rapid retract leaves 1.5 mm beyond the nominal clamp-tip
+  threshold, unchanged from schema 1.
+
+The old fixture uses 10 mm at all heights, so it remains a conservative
+comparison. Do not simply replace its radius by the shank radius.
+A shorter tool, changed stick-out, deeper cut, backing or another clamp
+height can change which segment overlaps. Neither model proves actual
+spindle/gantry, bed/screw, or stock retention clearance.
+
+### Offline comparison
+
+```sh
+python3 tools/validate_gcode.py path/to/export.nc --fixture config/fixtures/job-measured.json --require-fixture
+python3 tools/validate_gcode.py path/to/export.nc --fixture config/fixtures/job-measured-height-aware.json --require-fixture --json
+```
+
+The report identifies schema version, collision model and named component
+of potential contact. The model is tested using synthetic motion only;
+no real exported NC or physical trial has been validated yet. Use the
+[preflight checklist](../tests/preflight_checklist.md) and independently
+confirm the actual installed tool geometry and margins before considering
+a supervised air cut. If new backing is installed, remeasure the complete
+fixture and stock-top datum; the committed reference describes the
+reported 1.9 mm setup only.

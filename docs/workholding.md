@@ -33,4 +33,4 @@ Proposed design envelope 10–90 mm on both axes is not a verified clamp exclusi
 
 Verify flatness and security with spindle off. Retain both finished pieces and internal waste. The plastic spoilboard may melt or be damaged by overcut; use a suitable sacrificial backing if needed, avoid screws and holes, and measure final depth after stock/backing are installed. Recalculate Z clearance and check upper travel if backing changes stock height.
 
-Record measured installed clamp/screw footprints and the tool envelope using the [fixture geometry template and procedure](fixture_geometry.md). The template has no assumed XY coordinates and is rejected until measured.
+Owner-reported coordinates are recorded in [schema 1](../config/fixtures/job-measured.json), with a separate [schema 2 height-aware reference](../config/fixtures/job-measured-height-aware.json) using the confirmed 3.175 mm shank, 20 mm stick-out and 20 mm upper envelope diameter. The actual setup may change; use the [fixture geometry template and measurement procedure](fixture_geometry.md) to record current measurements. Templates contain no assumed XY coordinates and are rejected until measured.

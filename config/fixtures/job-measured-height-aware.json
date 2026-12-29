@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "measurement_status": "measured",
+  "fixture_id": "cubiko-four-clamp-height-aware",
+  "measured_on": "2026-12-29",
+  "units": "mm",
+  "coordinate_system": "G54_stock_min_xy_top_z",
+  "stock_top_above_spoilboard_mm": 1.9,
+  "tool_diameter_mm": 1.6,
+  "envelope_radius_mm": 10,
+  "xy_clearance_mm": 2.0,
+  "z_clearance_mm": 2.0,
+  "clamps": [
+    {
+      "name": "left-low-y",
+      "xmin": -37,
+      "ymin": 5.0,
+      "xmax": 4.5,
+      "ymax": 21,
+      "height_above_spoilboard_mm": 10.4
+    },
+    {
+      "name": "left-high-y",
+      "xmin": -37,
+      "ymin": 84,
+      "xmax": 4.5,
+      "ymax": 100,
+      "height_above_spoilboard_mm": 10.4
+    },
+    {
+      "name": "right-low-y",
+      "xmin": 95.5,
+      "ymin": 5.0,
+      "xmax": 137,
+      "ymax": 21,
+      "height_above_spoilboard_mm": 10.4
+    },
+    {
+      "name": "right-high-y",
+      "xmin": 95.5,
+      "ymin": 84,
+      "xmax": 137,
+      "ymax": 100,
+      "height_above_spoilboard_mm": 10.4
+    }
+  ],
+  "tool_shank_diameter_mm": 3.175,
+  "tool_stickout_mm": 20.0,
+  "collet_envelope_diameter_mm": 20.0
+}

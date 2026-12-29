@@ -61,13 +61,14 @@ class Clamp:
     def clearance_z(self):
         return self.top_z + self.z_margin
 
-    def intersects_swept_box(self, xmin, ymin, xmax, ymax, low_z, tolerance=0.0):
+    def intersects_swept_box(self, xmin, ymin, xmax, ymax, low_z, tolerance=0.0, *, xy_margin=None):
         # Inclusive contact with the expanded swept box counts as potential collision.
+        margin = self.xy_margin if xy_margin is None else xy_margin
         return (low_z <= self.clearance_z + tolerance
-                and xmin <= self.xmax + self.xy_margin + tolerance
-                and xmax >= self.xmin - self.xy_margin - tolerance
-                and ymin <= self.ymax + self.xy_margin + tolerance
-                and ymax >= self.ymin - self.xy_margin - tolerance)
+                and xmin <= self.xmax + margin + tolerance
+                and xmax >= self.xmin - margin - tolerance
+                and ymin <= self.ymax + margin + tolerance
+                and ymax >= self.ymin - margin - tolerance)
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,43 @@ class Fixture:
     xy_clearance_mm: float
     z_clearance_mm: float
     clamps: tuple[Clamp, ...]
+    schema_version: int = 1
+    tool_shank_diameter_mm: float | None = None
+    tool_stickout_mm: float | None = None
+    collet_envelope_diameter_mm: float | None = None
+
+    @property
+    def lower_envelope_radius_mm(self):
+        if self.schema_version == 1:
+            return self.envelope_radius_mm
+        return max(self.tool_diameter_mm, self.tool_shank_diameter_mm) / 2
+
+    @property
+    def collision_model(self):
+        return "height-aware-two-segment" if self.schema_version == 2 else "full-envelope"
+
+    def collision_component(self, clamp, xmin, ymin, xmax, ymax, low_z, tolerance=0.0):
+        """Conservative XY swept box with minimum swept Z for each segment.
+
+        Treat obstacles as extending downward without limit, and the upper
+        assembly as extending upward without limit. No helical motion or
+        machine-body geometry is inferred. Using independent XY/Z extremes
+        can overestimate collision but must not discard possible contact.
+        """
+        if self.schema_version == 1:
+            if clamp.intersects_swept_box(xmin, ymin, xmax, ymax, low_z, tolerance):
+                return "full envelope"
+            return None
+        # The lowest point of the wide upper envelope over this entire move.
+        upper_low_z = low_z + self.tool_stickout_mm
+        if not math.isfinite(upper_low_z):
+            raise ValueError("Upper tool envelope Z must be finite")
+        if clamp.intersects_swept_box(xmin, ymin, xmax, ymax, upper_low_z, tolerance):
+            return "upper collet/spindle envelope"
+        if clamp.intersects_swept_box(xmin, ymin, xmax, ymax, low_z, tolerance,
+                                      xy_margin=self.lower_envelope_radius_mm + self.xy_clearance_mm):
+            return "lower cutter/shank envelope"
+        return None
 
     @property
     def minimum_clearance_z(self):
@@ -92,13 +130,15 @@ ROOT_FIELDS = (
     "tool_diameter_mm", "envelope_radius_mm", "xy_clearance_mm",
     "z_clearance_mm", "clamps",
 )
+HEIGHT_FIELDS = ("tool_shank_diameter_mm", "tool_stickout_mm", "collet_envelope_diameter_mm")
 CLAMP_FIELDS = ("name", "xmin", "ymin", "xmax", "ymax", "height_above_spoilboard_mm")
 
 
 def parse_fixture(raw):
-    fields(raw, ROOT_FIELDS, "Fixture")
-    if type(raw["schema_version"]) is not int or raw["schema_version"] != 1:
-        raise ValueError("Fixture schema_version must be 1")
+    if not isinstance(raw, dict) or type(raw.get("schema_version")) is not int or raw["schema_version"] not in (1, 2):
+        raise ValueError("Fixture schema_version must be 1 or 2")
+    schema = raw["schema_version"]
+    fields(raw, ROOT_FIELDS + (HEIGHT_FIELDS if schema == 2 else ()), "Fixture")
     if raw["measurement_status"] != "measured":
         raise ValueError("Fixture must be measured; the unmeasured template is not usable")
     if raw["units"] != "mm" or raw["coordinate_system"] != "G54_stock_min_xy_top_z":
@@ -117,6 +157,17 @@ def parse_fixture(raw):
     z = number(raw["z_clearance_mm"], "Z clearance")
     if not (top > 0 and diameter > 0 and radius >= diameter/2 and xy > 0 and z > 0):
         raise ValueError("Require positive stock top, bit diameter, clearances and envelope radius >= bit radius")
+    shank = stickout = collet = None
+    if schema == 2:
+        shank = number(raw["tool_shank_diameter_mm"], "tool shank diameter")
+        stickout = number(raw["tool_stickout_mm"], "tool stickout")
+        collet = number(raw["collet_envelope_diameter_mm"], "collet envelope diameter")
+        if not (shank > 0 and stickout > 0 and collet > 0):
+            raise ValueError("Height-aware tool dimensions must be positive")
+        if collet / 2 != radius:
+            raise ValueError("Collet envelope diameter must equal twice envelope_radius_mm")
+        if radius < max(shank, diameter) / 2:
+            raise ValueError("Upper envelope must bound both cutter and shank radii")
     if not isinstance(raw["clamps"], list) or len(raw["clamps"]) != 4:
         raise ValueError("Exactly four installed clamp/screw bounding rectangles are required")
     clamps = []
@@ -137,7 +188,8 @@ def parse_fixture(raw):
         rectangles.add(rectangle)
         clamps.append(Clamp(*rectangle, top_z=height-top, xy_margin=radius+xy,
                             z_margin=z, name=name))
-    return Fixture(fid, measured, top, diameter, radius, xy, z, tuple(clamps))
+    return Fixture(fid, measured, top, diameter, radius, xy, z, tuple(clamps),
+                   schema, shank, stickout, collet)
 
 
 def unique_object(pairs):

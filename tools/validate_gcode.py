@@ -66,6 +66,8 @@ class Report:
     bounds: list[float] | None = None
     fixture_id: str | None = None
     fixture_measured_on: str | None = None
+    fixture_schema_version: int | None = None
+    fixture_collision_model: str | None = None
 
     @property
     def passed(self):
@@ -157,6 +159,10 @@ def validate(text: str, limits: Limits | None = None) -> Report:
     if lim.fixture:
         report.fixture_id = lim.fixture.fixture_id
         report.fixture_measured_on = lim.fixture.measured_on
+        report.fixture_schema_version = lim.fixture.schema_version
+        report.fixture_collision_model = lim.fixture.collision_model
+        if lim.fixture.schema_version == 2:
+            report.warn(0, "Height-aware screen assumes the lower assembly is bounded by the cutter/shank radius and the upper assembly by the recorded envelope; verify stick-out, all wider components and actual tool setup.")
         report.warn(0, "Fixture dimensions are user measurements, not independently verified; remeasure after moving clamps or changing stock/tool.")
         report.warn(0, "Initial XY/Z position is unknown; the first lift and actual starting position require independent manual clearance verification.")
     x = y = z = None
@@ -291,9 +297,13 @@ def validate(text: str, limits: Limits | None = None) -> Report:
                     for n, clamp in enumerate(lim.clamps, 1):
                         # Arc endpoints may have rounded, slightly different radii.
                         padding = lim.arc_tolerance if motion in (2, 3) else EPS
-                        if clamp.intersects_swept_box(bx, by, ex, ey, lowz, padding):
+                        if lim.fixture:
+                            component = lim.fixture.collision_component(clamp, bx, by, ex, ey, lowz, padding)
+                        else:
+                            component = "full envelope" if clamp.intersects_swept_box(bx, by, ex, ey, lowz, padding) else None
+                        if component:
                             label = f" {clamp.name}" if clamp.name is not None else f" {n}"
-                            raise ValueError(f"Potential clamp{label} intersection (conservative swept rectangle)")
+                            raise ValueError(f"Potential clamp{label} intersection ({component}; conservative swept rectangle)")
                     report.include((bx, by, lowz, ex, ey, highz))
                 x, y, z = nx, ny, nz
                 report.moves += 1
@@ -360,7 +370,7 @@ def main(argv=None):
     else:
         print("PASS — limited static screen, NOT machining approval" if result.passed else "FAIL — do not run")
         if result.fixture_id:
-            print(f"Fixture: {result.fixture_id} (measured {result.fixture_measured_on})")
+            print(f"Fixture: {result.fixture_id} (measured {result.fixture_measured_on}; schema {result.fixture_schema_version}, {result.fixture_collision_model})")
         print(f"Motion blocks: {result.moves}; arcs: {result.arc_moves}")
         if result.bounds:
             print(f"Known swept bounds (xmin,ymin,zmin,xmax,ymax,zmax): {result.bounds}")
