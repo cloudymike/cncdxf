@@ -20,3 +20,8 @@ Maintain the owner's original CNC cutout workflow using native Ubuntu tools (Lib
 - Keep live installs separate from repository initialization. Do not overwrite user files silently; use previews, backups and explicit authorization.
 - Do not commit backups, application state, secrets or unvalidated G-code. Do not automatically commit, tag, push, or publish.
 - Run Python offline tests after script edits. Tests must use temporary mock configuration directories, never the live CNC machine.
+
+## Development and review
+- Start each new change from current master on a new feature or fix branch; submit a new pull request, never commit directly to master.
+- Run the complete offline unit suite before opening the pull request. The required GitHub Actions check is named CNC unit tests; both Python versions must pass.
+- Do not merge pull requests automatically; the repository owner reviews and decides when to merge. See [continuous integration](docs/continuous_integration.md).
