@@ -1,7 +1,7 @@
 # CNC repository instructions
 
 ## Scope
-Maintain the owner's original CNC cutout workflow using native Ubuntu tools (LibreCAD, Inkscape, DXF2GCODE, UGS). Keep geometry, configuration, scripts and experimental evidence traceable. Never treat generated CNC code as approved simply because it parses or appears in UGS.
+Maintain the owner's original CNC cutout workflow using native Ubuntu tools (LibreCAD, Inkscape, DXF2GCODE, UGS). Keep geometry, configuration, scripts and experimental evidence traceable. Never treat generated CNC code as approved simply because it parses or appears in UGS. Follow [GOALS.md](GOALS.md): decorative crafts, ±0.2 mm applicable dimensions, initial centered 75 mm design envelope on 100 mm stock, one tool where practical, configurable stock/tool and simple predictable workflow before automation.
 
 ## Machine and safety constraints
 - Stock Genmitsu Cubiko; configured travel X/Y/Z = 152/113/39 mm; spindle mapping 0–10000 RPM. These are controller settings, not measured usable envelopes.
@@ -14,6 +14,7 @@ Maintain the owner's original CNC cutout workflow using native Ubuntu tools (Lib
 
 ## Editing conventions
 - Use mm, mm/min, RPM, explicit signed Z and durable relative links.
+- Keep restricted third-party originals and digital derivatives in the ignored `designs/external/local/` directory. Verify redistribution rights before committing any external file; use original synthetic geometry in tests. See [policy](designs/external/README.md).
 - Preserve user DXFs and photos; create a new revision for design changes. Do not add reference geometry to cutting layers.
 - Label facts as owner-verified, controller-reported, measured, proposed, or physically validated. Record actual tests in tests/calibration_results.csv; no invented results.
 - Preserve original postprocessor; derived Cubiko installer must enforce config 9.12 / postprocessor 8.1 and 12 mm retract.

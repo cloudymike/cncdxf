@@ -31,6 +31,9 @@ Thumbs.db
 .env
 .env.*
 
+# Restricted external design originals and all derivatives (local only)
+/designs/external/local/
+
 # Generated, unvalidated G-code
 /gcode/**/*.nc
 /gcode/**/*.ngc
