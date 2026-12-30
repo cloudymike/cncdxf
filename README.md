@@ -5,6 +5,10 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 ## Start here
 
+- [Project goals and acceptance criteria](GOALS.md) — decorative crafts, ±0.2 mm and 75 mm target envelope
+- [Practical design guidelines](docs/design_guidelines.md)
+- [External design and license policy](designs/external/README.md)
+
 - [Software installation and configuration](docs/software_setup.md)
 - [Machine and controller](docs/machine.md)
 - [DXF-to-G-code workflow](docs/workflow.md)
