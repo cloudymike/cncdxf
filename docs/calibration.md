@@ -27,5 +27,4 @@ The actual tabbed export must be inspected before physical preflight.
 
 The owner-pasted square NC was reviewed offline. To repeat the tab
 screen on the original local export, use the explicit [tab plan and
-validator instructions](retention_tab_validation.md). Physical calibration
-results are still pending.
+validator instructions](retention_tab_validation.md). The [first physical trial](results/square_20mm_test01_2026-12-29.md) succeeded in through-cut and retention; bottom lip and dimensional repeatability remain open.

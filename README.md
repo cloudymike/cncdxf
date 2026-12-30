@@ -1,6 +1,6 @@
 # Cubiko CNC — DXF to plywood cutouts
 
-Baseline proposed tag: `v0.1.0` (software configuration verified, physical cutting NOT validated).
+Baseline proposed tag: `v0.1.0` (historical software baseline; first physical trial now recorded).
 This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu Cubiko, 100 × 100 mm, nominal 1/16-inch basswood plywood and Universal Gcode Sender (UGS).
 
 ## Start here
@@ -14,6 +14,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Current backed fixture setup](config/materials/backed_square_setup_2026-12-29.md) — 3.8 ±0.1 mm measured stack, 3.7 mm screening height
 - [Experimental machining parameters](docs/machining_parameters.md)
 - [Calibration design and plan](docs/calibration.md)
+- [First physical square calibration — 2026-12-29](docs/results/square_20mm_test01_2026-12-29.md)
 - [Known issues](docs/known_issues.md)
 - [Offline air-cut generation and machine-coordinate screen](docs/aircut.md)
 - [Preflight checklist](tests/preflight_checklist.md) and [results CSV](tests/calibration_results.csv)
@@ -25,7 +26,9 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 **Offline verified:** owner-pasted disk and square exports, fixture screening, square retention-tab toolpath and local validator run; see [tab validation](docs/retention_tab_validation.md).
 
-**Not physically validated:** cutting parameters under load, direct plunge suitability, actual tab strength, per-job stock thickness and flatness, full spindle/path clearance, physical air cut and plywood test cuts. Do not run generated files before the preflight checks.
+**Owner-confirmed physical trial:** successful supervised software-commanded-off air cut and first plywood through-cut with all four tabs retained; faint backing scratches, top width 20.10 mm and initial overall width 20.25 mm affected by bottom lip. See [trial record](docs/results/square_20mm_test01_2026-12-29.md).
+
+**Still experimental:** repeatability, Z-zero refinement, full-width bottom edge, both-axis/diagonal accuracy, quantitative retention strength, exact NC hash and general cutting parameters. Do not extrapolate one trial to other jobs; complete preflight for each setup.
 
 ## Repository conventions
 

@@ -1,5 +1,10 @@
 # Change log
 
+## Unreleased — first physical calibration
+- Record owner-confirmed software-commanded-off air cut and four-tab through-cut, including photographic review copies.
+- Record initial overall width 20.25 mm and top width 20.10 mm with bottom lip; dimensional accuracy remains pending and cause unproven.
+- Faint backing scratches confirmed, actual depth not measured; no profile or firmware changes.
+
 ## Unreleased — offline air-cut and travel screen
 - Generate separate elevated spindle-off copies after original and derived static validation; refuse overwrite.
 - Add optional machine-coordinate travel screening using explicitly supplied XYZ bounds and a session snapshot, including the start and swept arcs. Nominal bounds remain unverified.
