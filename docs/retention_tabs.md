@@ -1,7 +1,6 @@
 # Experimental retention-tab calibration square
 
-Status: owner-pasted CAM export reviewed offline on 2026-12-29. Physical
-clearance, retention strength and actual cutting have not been recorded.
+Status: owner-pasted CAM export reviewed offline on 2026-12-29; first physical trial retained all four tabs. See [trial record](results/square_20mm_test01_2026-12-29.md). Quantitative retention strength and repeatability remain open.
 
 ## Why a separate square?
 
@@ -152,5 +151,4 @@ python3 -m unittest discover -s tests -p 'test_retention_tabs.py' -v
 The 2026-12-29 square export uses the expected rounded clockwise offset,
 four passes, 16 corner arcs and four tab traverses on every pass. It was
 reviewed offline and reconstructed as inline regression blocks; see
-[automated retention tab validation](retention_tab_validation.md). No
-physical calibration or standalone NC artifact is claimed.
+[automated retention tab validation](retention_tab_validation.md). The separate trial record describes owner-confirmed physical observations; no standalone NC artifact is claimed.

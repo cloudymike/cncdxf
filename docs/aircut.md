@@ -1,7 +1,6 @@
 # Offline elevated air-cut workflow
 
-**Experimental static checks only.** No physical air cut or machining result
-has yet been recorded. These tools do not communicate with UGS or the router,
+**Experimental static checks only.** The owner subsequently completed a supervised software-commanded-off air cut and first through-cut; see [trial record](results/square_20mm_test01_2026-12-29.md). These tools do not communicate with UGS or the router,
 change G54, run programs, or enable/disable motors in hardware.
 
 ## Current square setup
@@ -139,14 +138,10 @@ Complete the [preflight checklist](../tests/preflight_checklist.md).
 Confirm actual work offsets, correct installed bit and tool stick-out,
 paper removed, secured stack and clamps, reachable Z+15, and clearance
 from the probe, clamps, spindle assembly and full swept envelope,
-including starting position and return-to-origin. Independently verify
-the spindle is disabled using the manufacturer's supported procedure;
-M5/S0 commands are not a hardware interlock. Do not disassemble live
-equipment or bypass guards. Keep the emergency stop reachable, enclosure
+including starting position and return-to-origin. Verify M5/S0, the exact screened file and stationary spindle. For hardware isolation, use only a manufacturer-supported procedure (if available); it was not established in the first trial. Software-commanded off is not a hardware interlock. Do not disassemble equipment or bypass guards. Keep the emergency stop reachable, enclosure
 in place, wear appropriate protection and remain at controls. Review the
 separate file in UGS. Stop if any position, motion, noise or clearance is
-unexpected. Do not execute if spindle cannot be kept disabled or any
-clearance is uncertain. Recheck G54 and actual spindle configuration
+unexpected. For a supervised software-commanded-off air cut, retain all normal machine operating safeguards; stop immediately for unexpected spindle rotation or motion. Do not execute if normal manufacturer precautions cannot be met or any clearance is uncertain. Recheck G54 and actual spindle configuration
 before any later machining. Record physical observations separately; no
 physical PASS is implied by CI or this documentation.
 
