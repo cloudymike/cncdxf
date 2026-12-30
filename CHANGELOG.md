@@ -1,5 +1,11 @@
 # Change log
 
+## Unreleased — second physical calibration
+- Record successful owner-reported Test 02 air cut and four-tab through-cut; no bottom lip, all four sides 20.2 mm and both diagonals 28.3 mm.
+- Record nonzero G92 before final manual recalibration, valid pre-/post-air snapshots, static validation and unchanged machining settings.
+- Owner judges backing grooves acceptable; penetration depth unmeasured. Diagonal/side discrepancy and apparent cutter diameter are hypotheses to investigate, not changes to CAM or GRBL.
+- Append six pending observations under one physical test ID; actual NC hash not supplied. Next experiment: independently reviewed two-tab design.
+
 ## Unreleased — first physical calibration
 - Record owner-confirmed software-commanded-off air cut and four-tab through-cut, including photographic review copies.
 - Record initial overall width 20.25 mm and top width 20.10 mm with bottom lip; dimensional accuracy remains pending and cause unproven.
