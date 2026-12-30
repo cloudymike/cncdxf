@@ -32,6 +32,8 @@ tool_units = mm
 done_by_machine = True
 [Route_Optimisation]
 default_TSP = False
+[Layer_Options]
+id_float_separator = :
 [Tool_Parameters]
     [[1]]
         diameter = 2.0
@@ -70,6 +72,7 @@ class TestInstaller(unittest.TestCase):
             result = invoke("--apply")
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertIn("axis3_retract = 12.0",main.read_text())
+            self.assertIn("id_float_separator = !",main.read_text())
             self.assertIn("axis3_mill_depth = -2.0",main.read_text())
             self.assertIn(str(project/"designs"),main.read_text())
             self.assertEqual(post.read_text(),POST)
@@ -87,6 +90,15 @@ class TestInstaller(unittest.TestCase):
             self.assertEqual(main.read_text(), original)
             self.assertEqual(invoke("--stock-thickness-mm","2.2","--overcut-mm","0.05","--apply").returncode,0)
             self.assertIn("axis3_mill_depth = -2.25", main.read_text())
+            legacy_preview = invoke("--layer-separator", ":")
+            self.assertEqual(legacy_preview.returncode, 0, legacy_preview.stderr)
+            self.assertIn("+id_float_separator = :", legacy_preview.stdout)
+            self.assertIn("id_float_separator = !", main.read_text())
+            self.assertNotEqual(invoke("--layer-separator", "*", "--apply").returncode, 0)
+            self.assertEqual(invoke("--layer-separator", ":", "--apply").returncode, 0)
+            self.assertIn("id_float_separator = :", main.read_text())
+            self.assertEqual(invoke("--apply").returncode, 0)
+            self.assertIn("id_float_separator = !", main.read_text())
             custom.write_text("custom user content")
             self.assertNotEqual(invoke("--apply").returncode,0)
             self.assertEqual(custom.read_text(),"custom user content")
