@@ -17,3 +17,10 @@ Start on separate workpieces for each bit. First test one simple contour with re
 ## First disk export
 
 See [DXF2GCODE integration regression](dxf2gcode_integration.md) for the first owner-reported 20 mm disk export and static checks. The through-cut path has no tabs; part retention and physical preflight remain open.
+
+## Square retention-tab trial
+
+The next proposed test is a [separate centered 20 mm square with four
+retention regions](retention_tabs.md). It preserves the original drawing
+and avoids the installed DXF2GCODE arc-to-chord limitation on the disk.
+The actual tabbed export must be inspected before physical preflight.

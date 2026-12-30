@@ -55,3 +55,13 @@ deliberate apply. The installer does not measure the machine.
 - CAM compensation enabled by setting `done_by_machine=False`; automatic compensation and TSP disabled; explicitly select appropriate side and order.
 - Restart and confirm persistence. Export a test file and review every movement before using UGS.
 - Known X11 workaround and shutdown exception: [known issues](known_issues.md).
+
+## Parameterized retention layers
+
+The installer now defaults to `id_float_separator = !` for DXF-compatible
+parameterized layer names. This is a proposed profile change, not a new
+owner-verified live setting. Preview the entire diff before applying;
+existing colon-prefixed parameterized layer names require migration or
+the explicit legacy option `--layer-separator ':'`. Historical config
+snapshots are intentionally unchanged. See [retention tabs](retention_tabs.md)
+for the dedicated square and the verification procedure.
