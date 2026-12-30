@@ -1,6 +1,6 @@
 # Cubiko CNC — DXF to plywood cutouts
 
-Baseline proposed tag: `v0.1.0` (historical software baseline; first physical trial now recorded).
+Baseline proposed tag: `v0.1.0` (historical software baseline; two physical four-tab trials now recorded).
 This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu Cubiko, 100 × 100 mm, nominal 1/16-inch basswood plywood and Universal Gcode Sender (UGS).
 
 ## Start here
@@ -15,6 +15,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Experimental machining parameters](docs/machining_parameters.md)
 - [Calibration design and plan](docs/calibration.md)
 - [First physical square calibration — 2026-12-29](docs/results/square_20mm_test01_2026-12-29.md)
+- [Second physical square calibration — 2026-12-29](docs/results/square_20mm_test02_2026-12-29.md)
 - [Known issues](docs/known_issues.md)
 - [Offline air-cut generation and machine-coordinate screen](docs/aircut.md)
 - [Preflight checklist](tests/preflight_checklist.md) and [results CSV](tests/calibration_results.csv)
@@ -28,7 +29,9 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 **Owner-confirmed physical trial:** successful supervised software-commanded-off air cut and first plywood through-cut with all four tabs retained; faint backing scratches, top width 20.10 mm and initial overall width 20.25 mm affected by bottom lip. See [trial record](docs/results/square_20mm_test01_2026-12-29.md).
 
-**Still experimental:** repeatability, Z-zero refinement, full-width bottom edge, both-axis/diagonal accuracy, quantitative retention strength, exact NC hash and general cutting parameters. Do not extrapolate one trial to other jobs; complete preflight for each setup.
+**Owner-confirmed repeat trial:** Test 02 air cut and four-tab through-cut completed; bottom lip absent, all four side readings 20.2 mm, two diagonals 28.3 mm, minor fuzz or splintering. Owner considers backing penetration acceptable; depth not measured. See [Test 02 record](docs/results/square_20mm_test02_2026-12-29.md).
+
+**Still experimental:** repeatability, Z-zero accuracy, side/diagonal measurement consistency, dimensional compensation, two-tab retention, exact NC hash and general cutting parameters. Do not extrapolate two four-tab trials to other jobs; complete preflight for each setup.
 
 ## Repository conventions
 

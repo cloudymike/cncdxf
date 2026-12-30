@@ -9,7 +9,7 @@ python3 tools/analyze_calibration.py --tolerance-mm 0.1 --min-tests 3
 python3 -m unittest discover -s tests -p 'test_analyze_calibration.py' -v
 ```
 
-Default output is Markdown to stdout; JSON is available for subsequent charts or analysis. Save a report using shell redirection to a new report file (never the CSV). Exit 0 means report generated, including the valid empty-data case; exit 2 means input/schema error. The initial release had no physical observations; the first trial now records provisional measurements, see [trial record](results/square_20mm_test01_2026-12-29.md).
+Default output is Markdown to stdout; JSON is available for subsequent charts or analysis. Save a report using shell redirection to a new report file (never the CSV). Exit 0 means report generated, including the valid empty-data case; exit 2 means input/schema error. The initial release had no physical observations; two trials now record provisional measurements. See [Test 01](results/square_20mm_test01_2026-12-29.md) and [Test 02](results/square_20mm_test02_2026-12-29.md). Test 02 has six measurements under one test ID; feature-specific precision and unresolved diagonal/side consistency matter more than a profile-wide mean.
 
 ## Recording conventions
 - One row per feature dimension observation, with a unique physical test ID for each workpiece/run. Multiple features in one test use the same ID and identical date, settings, G-code path and hash. Use distinct descriptive feature names, e.g. square X vs square Y. Repeated readings are allowed if different; exact duplicate observations excluding notes are rejected; if equal readings are independently meaningful, distinguish the measurement location in the feature name and use the same convention in each repeat run.

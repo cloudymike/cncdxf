@@ -27,4 +27,4 @@ The actual tabbed export must be inspected before physical preflight.
 
 The owner-pasted square NC was reviewed offline. To repeat the tab
 screen on the original local export, use the explicit [tab plan and
-validator instructions](retention_tab_validation.md). The [first physical trial](results/square_20mm_test01_2026-12-29.md) succeeded in through-cut and retention; bottom lip and dimensional repeatability remain open.
+validator instructions](retention_tab_validation.md). The [first physical trial](results/square_20mm_test01_2026-12-29.md) succeeded in through-cut and retention; the [second physical trial](results/square_20mm_test02_2026-12-29.md) also completed with all four tabs intact and no bottom lip. Dimensional accuracy and repeatability remain open; owner considers backing penetration acceptable. The next separate experiment is the [two-tab design](retention_tabs_two.md), keeping the other programmed settings unchanged and repeating full preflight. A later multi-size experiment can distinguish compensation from scaling error.
