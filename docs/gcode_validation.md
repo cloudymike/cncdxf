@@ -77,3 +77,14 @@ screen remains unchanged in scope, with an explicit warning when tabs
 are not screened. Schema 1 is a strict rectangular path check, not a
 general tab detector. See [retention tab validation](retention_tab_validation.md)
 for supported geometry, failure behavior, JSON output and limitations.
+
+## Optional machine-coordinate and air-cut screens
+
+Use `--machine-snapshot path/to/current.json --require-machine` to
+translate the swept path into supplied machine-coordinate bounds, including
+the reported starting position and first lift. Bounds status is printed
+and included in JSON; nominal bounds are not verified physical limits.
+Use `--air-cut-offset-mm 3` to screen a separately generated spindle-off
+copy, with the cutting profile translated by +3 mm. Do not use a cutting
+tab plan with that mode. See [air-cut workflow](aircut.md) for the schema,
+generation command, independent validation and manual preflight.

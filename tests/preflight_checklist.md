@@ -18,6 +18,8 @@ Job / date: ______  DXF revision: ______  NC hash: ______  Bit: ______
 - [ ] Run offline validator with the current measured fixture and `--require-fixture`; investigate every finding and record fixture/NC hashes. A static pass is not physical clearance.
 - [ ] For a supported rectangular tabbed job, run the explicit [retention tab plan](../docs/retention_tab_validation.md) with `--tab-plan` and `--require-tabs`; verify all tab positions, depths and retention, and record the plan hash. For other contours manually review the entire cutting history. Neither method proves physical retention strength.
 - [ ] Visualize program in UGS; independently check physical envelope, travel limits and machine/work-coordinate offsets.
+- [ ] Capture fresh idle MPos/G54/G92/TLO and independently established usable machine bounds; screen the source and separate elevated copy with the [air-cut tool](../docs/aircut.md). Record both hashes, snapshot, offset and physical clearance; nominal bounds alone do not establish safety.
+- [ ] Confirm manual paper Z compensation, paper removed, clear first lift, probe/holder clearance and reachable elevated retract. Independently verify spindle disabled; M5/S0 is not a hardware interlock.
 - [ ] Conduct supervised spindle-disabled air cut with verified clearance and upper travel; restore and independently check G54 and spindle configuration afterward.
 - [ ] No outstanding collision or retention concerns. If any check fails, stop and investigate before machining.
 

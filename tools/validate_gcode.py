@@ -6,7 +6,7 @@ import argparse
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 EPS = 1e-7
@@ -17,6 +17,7 @@ TOOL_COMMENT = re.compile(r"^\s*Tool\s+(\d+)\b", re.I)
 from fixture_geometry import Clamp, Fixture, load_fixture
 from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock
 from retention_tabs import Motion, TabPlan, load_plan, screen_tabs
+from machine_travel import MachineSnapshot, load_snapshot
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,8 @@ class Report:
     fixture_schema_version: int | None = None
     fixture_collision_model: str | None = None
     tab_screen: dict | None = None
+    machine_screen: dict | None = None
+    air_cut_offset_mm: float | None = None
 
     @property
     def passed(self):
@@ -152,10 +155,39 @@ def arc_box(x, y, u, v, i, j, cw, tol):
             max(p[0] for p in points), max(p[1] for p in points))
 
 
-def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None = None) -> Report:
+def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None = None,
+             *, machine: MachineSnapshot | None = None, air_offset: float | None = None) -> Report:
     """Fail closed on the first unsupported/unsafe block; never sends commands."""
     lim = limits or Limits()
-    report = Report()
+    report = Report(air_cut_offset_mm=air_offset)
+    air_min_z = None
+    if air_offset is not None:
+        if (not math.isfinite(air_offset) or air_offset <= 0
+                or lim.min_z + air_offset < 1.0 - EPS
+                or not math.isfinite(lim.max_z + air_offset)
+                or lim.max_z + air_offset > 39):
+            raise ValueError("Air offset must leave at least 1 mm above stock at the minimum permitted cutting depth and keep maximum work Z <= 39 mm")
+        if tab_plan is not None:
+            raise ValueError("Retention tab plans apply to the original cutting file, not the air cut")
+        air_min_z = lim.min_z + air_offset
+        # Keep the source profile's negative min_z for Limits invariants; the
+        # air-specific check below requires every programmed Z to be >= +1.
+        lim = replace(lim, max_z=lim.max_z + air_offset,
+                      retract=lim.retract + air_offset,
+                      clamps=() if lim.fixture else lim.clamps)
+        report.warn(0, "Air-cut screen only; spindle must remain disabled, and actual first lift, probe assembly, travel and clearance must be independently verified.")
+    if machine is not None:
+        report.machine_screen = {
+            "captured_on": machine.captured_on, "bounds_status": machine.bounds_status,
+            "g54_xyz_mm": list(machine.g54), "start_mpos_xyz_mm": list(machine.mpos),
+            "limits_min_xyz_mm": list(machine.lower), "limits_max_xyz_mm": list(machine.upper),
+            "swept_bounds_mm": list(machine.mpos + machine.mpos), "passed": False}
+        report.warn(0, "Machine-coordinate checks use a supplied snapshot, not live controller state; verify fresh homed position, G54, G92/TLO and actual travel before motion.")
+        if machine.bounds_status == "nominal-unverified":
+            report.warn(0, "Machine bounds are nominal assumptions, not measured physical travel.")
+        if air_offset is not None and machine.start_work[2] < 1.0 - EPS:
+            report.errors.append(Finding(0, "Air cut starting position must already be at least 1 mm above stock"))
+            return report
     report.warn(0, "Static work-coordinate checks only; verify actual G54, machine travel, stock, tool/holder, retention and air cut.")
     if not lim.clamps:
         report.warn(0, "No measured clamp footprints supplied; clamp collision screening unavailable.")
@@ -182,6 +214,7 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
     x = y = z = None
     motion = feed = speed = None
     spindle = ended = False
+    explicit_spindle_stop = False
     dwell = 0.0
     modes = set()
     tool_id = None
@@ -237,12 +270,15 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
                 if spindle and new_speed != speed:
                     raise ValueError("Speed changes with spindle running are outside this export dialect")
                 speed = new_speed
+            if air_offset is not None and (3 in m or w.get("S", 0) != 0):
+                raise ValueError("Air-cut mode forbids spindle start and nonzero S")
             if 3 in m:
                 if speed is None or speed <= 0:
                     raise ValueError("M3 without positive verified S command")
                 spindle = True
                 dwell = 0.0
             if 5 in m:
+                explicit_spindle_stop = True
                 spindle = False
                 dwell = 0.0
             has_motion = any(k in w for k in "XYZIJ")
@@ -254,6 +290,8 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
             elif "P" in w:
                 raise ValueError("P word without G4")
             if has_motion:
+                if air_offset is not None and not explicit_spindle_stop:
+                    raise ValueError("Air cut requires explicit M5 before motion")
                 if m:
                     raise ValueError("Mixed M command and motion is outside this export dialect")
                 if not required <= modes:
@@ -264,6 +302,8 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
                 xy = "X" in w or "Y" in w or motion in (2, 3)
                 if nz is None:
                     raise ValueError("Motion before explicit Z positioning")
+                if air_min_z is not None and nz < air_min_z - EPS:
+                    raise ValueError("Air-cut target below shifted profile minimum clearance")
                 if not lim.min_z - EPS <= nz <= lim.max_z + EPS:
                     raise ValueError(f"Z target {nz:g} outside configured work-Z range")
                 if x is None or y is None:
@@ -319,6 +359,23 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
                             label = f" {clamp.name}" if clamp.name is not None else f" {n}"
                             raise ValueError(f"Potential clamp{label} intersection ({component}; conservative swept rectangle)")
                     report.include((bx, by, lowz, ex, ey, highz))
+                if machine is not None:
+                    sx, sy, sz = machine.start_work
+                    px, py, pz = (sx if x is None else x, sy if y is None else y,
+                                  sz if z is None else z)
+                    tx, ty = px if nx is None else nx, py if ny is None else ny
+                    if motion in (2, 3):
+                        # Use the same swept arc bounds, with the rounding tolerance.
+                        mx0, my0, mx1, my1 = (bx-lim.arc_tolerance, by-lim.arc_tolerance,
+                                              ex+lim.arc_tolerance, ey+lim.arc_tolerance)
+                    else:
+                        mx0, my0, mx1, my1 = min(px,tx), min(py,ty), max(px,tx), max(py,ty)
+                    box = machine.machine_box((mx0, my0, min(pz,nz),
+                                               mx1, my1, max(pz,nz)))
+                    old = report.machine_screen["swept_bounds_mm"]
+                    report.machine_screen["swept_bounds_mm"] = [
+                        min(a,b) for a,b in zip(old[:3],box[:3])] + [
+                        max(a,b) for a,b in zip(old[3:],box[3:])]
                 if tab_plan is not None:
                     tab_motions.append(Motion(line, motion, (x,y,z), (nx,ny,nz),
                                               (w.get("I",0),w.get("J",0))))
@@ -345,6 +402,8 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
         report.tab_screen, error = screen_tabs(tab_motions, tab_plan)
         if error is not None:
             report.errors.append(Finding(*error))
+    if report.machine_screen is not None:
+        report.machine_screen["passed"] = report.passed
     return report
 
 
@@ -362,6 +421,9 @@ def main(argv=None):
     p.add_argument("--require-fixture", action="store_true", help="Fail if a measured fixture file is not supplied")
     p.add_argument("--tab-plan", type=Path, help="Explicit schema-1 rectangular retention tab plan JSON")
     p.add_argument("--require-tabs", action="store_true", help="Fail if no retention tab plan is supplied")
+    p.add_argument("--machine-snapshot", type=Path, help="Fresh offline machine-coordinate snapshot")
+    p.add_argument("--require-machine", action="store_true", help="Fail if no machine snapshot supplied")
+    p.add_argument("--air-cut-offset-mm", type=float, help="Screen an elevated spindle-off file; limits refer to source profile")
     p.add_argument("--json", action="store_true", help="JSON findings to stdout")
     a = p.parse_args(argv)
     try:
@@ -370,6 +432,11 @@ def main(argv=None):
         fixture_path, require_fixture = options.pop("fixture"), options.pop("require_fixture")
         thickness, overcut = options.pop("stock_thickness_mm"), options.pop("overcut_mm")
         tab_path, require_tabs = options.pop("tab_plan"), options.pop("require_tabs")
+        machine_path, require_machine = options.pop("machine_snapshot"), options.pop("require_machine")
+        air_offset = options.pop("air_cut_offset_mm")
+        if require_machine and not machine_path:
+            raise ValueError("--require-machine needs --machine-snapshot")
+        machine = load_snapshot(machine_path) if machine_path else None
         if require_tabs and not tab_path:
             raise ValueError("--require-tabs needs --tab-plan")
         tab_plan = load_plan(tab_path) if tab_path else None
@@ -390,8 +457,8 @@ def main(argv=None):
             if not isinstance(raw, list) or not raw:
                 raise ValueError("Clamp JSON must contain a nonempty list")
             options["clamps"] = tuple(Clamp(**item) for item in raw)
-        result = validate(path.read_text(encoding="utf-8-sig"), Limits(**options), tab_plan)
-    except (OSError, ValueError, TypeError) as exc:
+        result = validate(path.read_text(encoding="utf-8-sig"), Limits(**options), tab_plan, machine=machine, air_offset=air_offset)
+    except (OSError, ValueError, TypeError, OverflowError) as exc:
         p.exit(2, f"Input error: {exc}\n")
     if as_json:
         from dataclasses import asdict
@@ -408,6 +475,13 @@ def main(argv=None):
                 print(f"Verified passes: {ts['pass_count']}; tab traverses: {ts['verified_tab_traverses']}")
                 for tab in ts["tabs"]:
                     print(f"  {tab['side']}: span {tab['programmed_span_mm']:g} mm; nominal width {tab['nominal_width_mm']:g} mm; thickness {tab['nominal_thickness_mm']:g} mm")
+        if result.air_cut_offset_mm is not None:
+            print(f"Air cut: +{result.air_cut_offset_mm:g} mm offset; spindle-off screen")
+        if result.machine_screen is not None:
+            ms = result.machine_screen
+            print(f"Machine travel: {ms['bounds_status']} ({ms['captured_on']}) — " +
+                  ("PASS (supplied bounds only)" if ms["passed"] else "NOT PASSED"))
+            print(f"Machine swept XYZ bounds (including supplied start): {ms['swept_bounds_mm']}")
         if result.bounds:
             print(f"Known swept bounds (xmin,ymin,zmin,xmax,ymax,zmax): {result.bounds}")
         for label, findings in (("ERROR", result.errors), ("WARNING", result.warnings)):
