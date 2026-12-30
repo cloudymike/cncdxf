@@ -33,3 +33,10 @@ is unchanged; remeasure installed clamp heights and actual stock-top datum.
 These are experimental settings, not a manufacturer specification or
 machining approval. See [machining parameters](../../docs/machining_parameters.md)
 and [fixture measurement procedure](../../docs/fixture_geometry.md).
+
+## Current backed square setup
+
+See the [backing measurement record](backed_square_setup_2026-12-29.md).
+The 1.9 mm upper workpiece thickness and final -2.0 mm remain unchanged.
+The dedicated square tab plan supersedes the earlier generic 0.4 mm
+proposal for that test: nominal 0.5 mm retention at Z -1.4 mm.

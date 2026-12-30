@@ -25,9 +25,11 @@ Not to scale. XY zero is stock min X/min Y; G54 Z zero is plywood top.
 | Overlapping tab thickness | 3.5 mm | measured |
 | Screw head protrusion | 1.6 mm | measured |
 | H1 maximum installed obstruction from spoilboard | 10.4 mm | measured, authoritative |
-| Configured rapid retract Z | +12 mm | owner confirmed |
+| Total backed stack height | 3.8 ±0.1 mm | owner-reported measurement |
+| Conservative screening stack height | 3.7 mm | derived lower bound |
+| Configured rapid retract Z | +12 mm | owner confirmed reachable in backed setup |
 
-Do not add clamp thickness or screw height on top of H1: H1 is the total installed maximum. Assuming 1.9 mm stock directly on the same spoilboard reference and unchanged installed H1, obstruction relative to stock top = 10.4 - 1.9 = 8.5 mm; +12 yields nominal tool-tip clearance 3.5 mm, or 1.5 mm remaining after a proposed 2 mm Z allowance. These are conditional calculations, not new installed measurements. Remeasure H1 for the new batch and any backing. This supersedes prior 5/8/10 mm suggestions. Measure actual stock thickness and verify available upward travel, spindle/collet envelope, tool stick-out and every travel segment physically. The configured 39 mm Z stroke does not guarantee +12 is reachable.
+Do not add clamp thickness or screw height on top of H1: H1 is the total installed maximum. The owner confirmed the same H1 and XY footprints after installing the 1.9 mm sacrificial backing, with clamps leaning more and no sliding/bowing observed. Using the conservative stack height 3.7 mm, obstruction relative to Z0 = 10.4 - 3.7 = 6.7 mm; +12 yields 5.3 mm nominal screened tool-tip clearance, or 3.3 mm remaining after the 2 mm Z allowance. The unbacked setup had 1.5 mm remaining. See the [backing record](../config/materials/backed_square_setup_2026-12-29.md). These are static calculations, not physical clearance or retention verification. Remeasure H1 for future setups. This supersedes prior 5/8/10 mm suggestions. Measure actual stock thickness and verify available upward travel, spindle/collet envelope, tool stick-out and every travel segment physically. The configured 39 mm Z stroke does not guarantee +12 is reachable.
 
 Proposed design envelope 10–90 mm on both axes is not a verified clamp exclusion zone. Check cutter offsets, entry paths, rapid paths, clamp/screw footprints and collet radius. Prefer routing away from clamps rather than crossing them. Never jog down above hardware. The 1 mm approach height is only for already clear cut locations, not clamp crossing.
 

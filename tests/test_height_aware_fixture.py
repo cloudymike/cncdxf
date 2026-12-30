@@ -33,9 +33,29 @@ class HeightAwareTests(unittest.TestCase):
         self.assertEqual(a.clamps, b.clamps)
         self.assertEqual(a.stock_top_above_spoilboard_mm, b.stock_top_above_spoilboard_mm)
         self.assertEqual(a.minimum_clearance_z, b.minimum_clearance_z)
-        self.assertAlmostEqual(b.minimum_clearance_z, 10.5)
+        self.assertEqual(b.stock_top_above_spoilboard_mm, 3.7)
+        self.assertAlmostEqual(b.minimum_clearance_z, 8.7)
+        self.assertAlmostEqual(12-b.minimum_clearance_z, 3.3)
         self.assertAlmostEqual(b.lower_envelope_radius_mm, 1.5875)
         self.assertAlmostEqual(b.lower_envelope_radius_mm+b.xy_clearance_mm, 3.5875)
+
+    def test_backing_conservative_height_allowance(self):
+        for path in (V1_PATH, V2_PATH):
+            with self.subTest(path=path):
+                raw = json.loads(path.read_text())
+                self.assertEqual(raw["stock_top_above_spoilboard_mm"], 3.7)
+                self.assertTrue(all(c["height_above_spoilboard_mm"] == 10.4
+                                    for c in raw["clamps"]))
+                conservative = parse_fixture(raw)
+                raw["stock_top_above_spoilboard_mm"] = 3.8
+                nominal = parse_fixture(raw)
+                raw["stock_top_above_spoilboard_mm"] = 1.9
+                historical = parse_fixture(raw)
+                self.assertAlmostEqual(conservative.minimum_clearance_z, 8.7)
+                self.assertAlmostEqual(nominal.minimum_clearance_z, 8.6)
+                self.assertAlmostEqual(historical.minimum_clearance_z, 10.5)
+                self.assertAlmostEqual(conservative.minimum_clearance_z
+                                       - nominal.minimum_clearance_z, 0.1)
 
     def test_height_aware_template_rejected(self):
         with self.assertRaisesRegex(ValueError, "unmeasured"):

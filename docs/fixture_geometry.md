@@ -66,13 +66,15 @@ The owner previously measured the following:
 The first four are owner measurements, not a new measurement of each installed
 assembly. H1 already includes the installed maximum; do not add body or screw
 height to it. The fixture template intentionally does not fill in these heights
-because reinstallation and clamp position can change them. See the [batch record](../config/materials/basswood_batch_2026-12-29.md). Enter the actual stock top height for the installed job, not the sample value if backing or stock thickness differs.
+because reinstallation and clamp position can change them. See the [batch record](../config/materials/basswood_batch_2026-12-29.md). Enter the actual stock-top height for the installed job, or a documented conservative lower bound on that measurement; never substitute the sample workpiece thickness if backing is present.
 
 Measure also the following setup-level quantities:
 
-- `stock_top_above_spoilboard_mm`: actual vertical distance from the same
-  spoilboard plane to G54 Z0, **including any backing**. Nominal plywood
-  thickness is not a substitute.
+- `stock_top_above_spoilboard_mm`: measured vertical distance from the same
+  spoilboard plane to G54 Z0, **including any backing**, or a documented
+  conservative lower bound. Nominal plywood thickness is not a substitute.
+  The current backed setup uses 3.7 mm for screening, based on the owner’s
+  3.8 ±0.1 mm reading; see the [backing record](../config/materials/backed_square_setup_2026-12-29.md).
 - `tool_diameter_mm`: actual installed cutting diameter.
 - `envelope_radius_mm`: conservative maximum horizontal reach from the
   programmed tool center of the tool and relevant holder/collet/spindle
@@ -92,7 +94,7 @@ Measure also the following setup-level quantities:
 For each rectangle:
 
 - work-coordinate obstacle top = measured installed height above spoilboard
-  minus measured stock-top height above spoilboard.
+  minus the measured (or documented lower-bound) stock-top height above spoilboard.
 - horizontal rectangle expansion on each side = envelope radius + XY
   clearance allowance.
 - vertical screening threshold = work-coordinate obstacle top + Z clearance
@@ -117,12 +119,12 @@ position, clamping force, waste retention, or cutting safety.
 From the repository root, once the actual measurements are available:
 
 ```sh
-cp config/fixtures/four_clamp_template.json config/fixtures/job-measured.json
+cp -n config/fixtures/four_clamp_template.json config/fixtures/my-new-job.json
 # Edit the copy using actual measurements before setting its status to measured.
 python3 tools/validate_gcode.py path/to/export.nc \
-    --fixture config/fixtures/job-measured.json --require-fixture
+    --fixture config/fixtures/my-new-job.json --require-fixture
 python3 tools/validate_gcode.py path/to/export.nc \
-    --fixture config/fixtures/job-measured.json --require-fixture --json
+    --fixture config/fixtures/my-new-job.json --require-fixture --json
 ```
 
 The validator reports the fixture identifier/date, and the named clamp
@@ -141,8 +143,8 @@ machine operation.
 
 ## Height-aware fixture schema (version 2)
 
-The original [measured fixture](../config/fixtures/job-measured.json) is
-preserved as schema 1. It uses the full 10 mm radius from the tool tip
+The current [measured fixture](../config/fixtures/job-measured.json) remains
+schema 1. It uses the full 10 mm radius from the tool tip
 upward. Schema 2 is opt-in and has three additional required numeric
 fields, all in mm. Use the separate
 [height-aware template](../config/fixtures/four_clamp_height_aware_template.json)
@@ -189,12 +191,14 @@ the full envelope; old files need no changes.
 ### Reference setup arithmetic (not a physical validation)
 
 Assuming the measured configuration remains installed, with stock top
-1.9 mm above the spoilboard, H1 10.4 mm, 2 mm XY and Z allowances,
+3.7 mm conservative screening height above the spoilboard (3.8 ±0.1 mm
+owner reading), H1 10.4 mm, 2 mm XY and Z allowances,
 and proposed deepest work Z -2.0 mm:
 
-- Clamp top relative to work zero: +8.5 mm; screening threshold +10.5 mm.
+- Clamp top relative to work zero: +6.7 mm; screening threshold +8.7 mm. At the nominal measured
+  3.8 mm, the threshold would be +8.6 mm.
 - At tool-tip Z -2.0, the collet bottom is +18.0 mm. Its nominal clearance
-  above the clamp top is 9.5 mm, or 7.5 mm beyond the Z allowance.
+  above the conservative clamp top is 11.3 mm, or 9.3 mm beyond the Z allowance.
 - The lower envelope radius is 1.5875 mm and its expanded XY margin
   is 3.5875 mm. The upper margin remains 12 mm whenever the upper
   segment's minimum Z reaches the clamp threshold.
@@ -203,10 +207,10 @@ and proposed deepest work Z -2.0 mm:
   83.825 mm) and the central horizontal strip is between Y 24.5875
   and 80.4125 (height 55.825 mm). Boundaries are excluded. These are
   calculated tool-center regions, not machine-travel limits.
-- The 12 mm rapid retract leaves 1.5 mm beyond the nominal clamp-tip
-  threshold, unchanged from schema 1.
+- The 12 mm rapid retract leaves 3.3 mm beyond the conservative clamp-tip
+  threshold in both schemas (previous unbacked setup: 1.5 mm).
 
-The old fixture uses 10 mm at all heights, so it remains a conservative
+Schema 1 uses 10 mm at all heights, so it remains a conservative
 comparison. Do not simply replace its radius by the shank radius.
 A shorter tool, changed stick-out, deeper cut, backing or another clamp
 height can change which segment overlaps. Neither model proves actual
@@ -227,4 +231,5 @@ trial has been validated yet. Use the
 confirm the actual installed tool geometry and margins before considering
 a supervised air cut. If new backing is installed, remeasure the complete
 fixture and stock-top datum; the committed reference describes the
-reported 1.9 mm setup only.
+reported backed setup only. Avoid using the current files on bare stock without
+remeasuring; the earlier unbacked record is available in Git history.

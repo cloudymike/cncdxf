@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "measurement_status": "measured",
-  "fixture_id": "cubiko-four-clamp",
+  "fixture_id": "cubiko-four-clamp-backed",
   "measured_on": "2026-12-29",
   "units": "mm",
   "coordinate_system": "G54_stock_min_xy_top_z",
-  "stock_top_above_spoilboard_mm": 1.9,
+  "stock_top_above_spoilboard_mm": 3.7,
   "tool_diameter_mm": 1.6,
   "envelope_radius_mm": 10,
   "xy_clearance_mm": 2.0,
