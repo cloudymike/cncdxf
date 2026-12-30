@@ -7,3 +7,12 @@ machine limits are explicitly nominal-unverified assumptions, not factory
 or measured usable bounds. Refresh the readings and independently verify
 travel for each use; see [air-cut workflow](../../docs/aircut.md). It is
 not a controller command or a restore script.
+
+The Test 02 [air-start](square_test02_aircut_start_2026-12-29.json) and
+[post-air/machining-start](square_test02_aircut_end_2026-12-29.json)
+snapshots record the reported recalibrated G54, zero G92/TLO and XYZ
+positions. A prior report with nonzero G92 is transcribed in
+[the Test 02 record](../../docs/results/square_20mm_test02_2026-12-29.md)
+and is intentionally not validator-ready. These are historical nominal
+bounds and owner readings only; never replay them or reuse them as a
+fresh session without actual readback and physical verification.
