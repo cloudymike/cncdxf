@@ -32,6 +32,7 @@ class TabPlan:
     rect: tuple[float, float, float, float]
     depths: tuple[float, ...]
     tabs: tuple[Tab, ...]
+    schema_version: int = 1
 
 
 @dataclass(frozen=True)
@@ -64,7 +65,7 @@ def parse_plan(raw):
     _keys(raw, ("schema_version", "plan_id", "coordinate_system",
                 "stock_thickness_mm", "tool_diameter_mm", "rectangle_mm",
                 "pass_depths_mm", "tabs"))
-    if (type(raw["schema_version"]) is not int or raw["schema_version"] != 1
+    if (type(raw["schema_version"]) is not int or raw["schema_version"] not in (1, 2)
             or raw["coordinate_system"] != "G54_stock_min_xy_top_z"):
         raise ValueError("Unsupported tab plan schema or coordinate system")
     name = raw["plan_id"]
@@ -86,13 +87,19 @@ def parse_plan(raw):
             and depths[-1] <= -stock + TOL):
         raise ValueError("Tab plan depths must strictly descend through the stock")
     tabs = []
-    if not isinstance(raw["tabs"], list) or len(raw["tabs"]) != 4:
+    schema = raw["schema_version"]
+    items = raw["tabs"]
+    if not isinstance(items, list):
+        raise ValueError("Tab plan tabs must be a list")
+    if schema == 1 and len(items) != 4:
         raise ValueError("Schema 1 requires exactly one tab on each rectangle side")
-    for item in raw["tabs"]:
+    if schema == 2 and not 2 <= len(items) <= 32:
+        raise ValueError("Schema 2 requires 2–32 explicit tabs")
+    for item in items:
         _keys(item, ("side", "start_mm", "end_mm", "max_cut_z_mm",
                      "min_thickness_mm", "min_width_mm"))
         side = item["side"]
-        if side not in SIDES or any(t.side == side for t in tabs):
+        if side not in SIDES or (schema == 1 and any(t.side == side for t in tabs)):
             raise ValueError("Tab plan contains an unknown or duplicate side")
         start,end,z,h,w = (_num(item[k]) for k in ("start_mm","end_mm",
                                                   "max_cut_z_mm","min_thickness_mm","min_width_mm"))
@@ -101,9 +108,14 @@ def parse_plan(raw):
                 and 0 < h <= stock and stock+z+TOL >= h
                 and 0 < w <= end-start-diameter+TOL):
             raise ValueError(f"Invalid tab geometry or insufficient nominal retention on {side}")
+        if any(t.side == side and start <= t.end + TOL and end >= t.start - TOL
+               for t in tabs):
+            raise ValueError(f"Overlapping or touching tab intervals on {side}")
         tabs.append(Tab(side,start,end,z,h,w))
+    if schema == 2 and len({t.side for t in tabs}) < 2:
+        raise ValueError("Schema 2 requires tabs on at least two different sides")
     return TabPlan(name,stock,diameter,(x0,y0,x1,y1),depths,
-                   tuple(sorted(tabs,key=lambda t: SIDES.index(t.side))))
+                   tuple(sorted(tabs,key=lambda t: (SIDES.index(t.side),t.start))),schema)
 
 
 def load_plan(path: Path):
@@ -122,33 +134,42 @@ def _expected(plan):
     x0,y0,x1,y1 = plan.rect
     r = plan.diameter/2
     start = (x0,y0-r)
-    # One quarter-circle before each side, then three straight segments.
+    # One quarter-circle before each side. Untabbed sides are single
+    # straight segments; tabbed sides split exactly at declared intervals.
+    # East/south run in descending tangential coordinate order.
     sides = (
-        ((x0-r,y0),(0,r), (x0-r,plan.tabs[0].start),
-         (x0-r,plan.tabs[0].end),(x0-r,y1)),
-        ((x0,y1+r),(r,0), (plan.tabs[1].start,y1+r),
-         (plan.tabs[1].end,y1+r),(x1,y1+r)),
-        ((x1+r,y1),(0,-r),(x1+r,plan.tabs[2].end),
-         (x1+r,plan.tabs[2].start),(x1+r,y0)),
-        ((x1,y0-r),(-r,0),(plan.tabs[3].end,y0-r),
-         (plan.tabs[3].start,y0-r),start),
+        ("west", (x0-r,y0), (0,r), (x0-r,y1), True, False),
+        ("north", (x0,y1+r), (r,0), (x1,y1+r), False, False),
+        ("east", (x1+r,y1), (0,-r), (x1+r,y0), True, True),
+        ("south", (x1,y0-r), (-r,0), start, False, True),
     )
     previous = None  # any known nonnegative entry Z
     for n,depth in enumerate(plan.depths,1):
         pos = start
         label = f"pass {n}"
         yield (label+" entry",1,(*pos,previous),(*pos,depth),(0,0),None)
-        for t,(corner,ij,a,b,finish) in zip(plan.tabs,sides):
-            prefix = label+" "+t.side
+        for side,corner,ij,finish,vertical,reverse in sides:
+            prefix = label+" "+side
             yield (prefix+" corner",2,(*pos,depth),(*corner,depth),ij,None)
-            yield (prefix+" approach",1,(*corner,depth),(*a,depth),(0,0),None)
-            z = max(depth,t.max_z)
-            if z > depth:
-                yield (prefix+" raise",1,(*a,depth),(*a,z),(0,0),None)
-            yield (prefix+" traverse",1,(*a,z),(*b,z),(0,0),t)
-            if z > depth:
-                yield (prefix+" lower",1,(*b,z),(*b,depth),(0,0),None)
-            yield (prefix+" departure",1,(*b,depth),(*finish,depth),(0,0),None)
+            pos = corner
+            tabs = [t for t in plan.tabs if t.side == side]
+            if reverse:
+                tabs.reverse()
+            for t in tabs:
+                first,last = (t.end,t.start) if reverse else (t.start,t.end)
+                a,b = ((corner[0],first),(corner[0],last)) if vertical else (
+                    (first,corner[1]),(last,corner[1]))
+                part = prefix if len(tabs) == 1 else f"{prefix} tab {t.start:g}–{t.end:g}"
+                yield (part+" approach",1,(*pos,depth),(*a,depth),(0,0),None)
+                z = max(depth,t.max_z)
+                if z > depth:
+                    yield (part+" raise",1,(*a,depth),(*a,z),(0,0),None)
+                yield (part+" traverse",1,(*a,z),(*b,z),(0,0),t)
+                if z > depth:
+                    yield (part+" lower",1,(*b,z),(*b,depth),(0,0),None)
+                pos = b
+            yield (prefix+" departure" if tabs else prefix+" straight",1,
+                   (*pos,depth),(*finish,depth),(0,0),None)
             pos = finish
         previous = depth
     yield ("final exit",1,(*start,previous),(*start,None),(0,0),None)
@@ -163,12 +184,12 @@ def _matches(actual, expected):
 
 def screen_tabs(motions, plan: TabPlan):
     """Return (report data, first error or None); inspect ALL below-surface history."""
-    data = {"plan_id":plan.plan_id,"schema_version":1,"model":"strict-cw-rectangle",
+    data = {"plan_id":plan.plan_id,"schema_version":plan.schema_version,"model":"strict-cw-rectangle",
             "passed":False,"pass_count":0,"verified_tab_traverses":0,"tabs":[]}
     # Include all motion with any negative Z (even a vertical plunge/recut).
     below = [m for m in motions if any(z is not None and z < 0 for z in (m.start[2],m.end[2]))]
     expected = list(_expected(plan))
-    measured = {t.side:[] for t in plan.tabs}
+    measured = {t:[] for t in plan.tabs}
     for index,(label,mode,start,end,ij,tab) in enumerate(expected):
         if index >= len(below):
             return data,(0,f"Retention tab plan: missing {label}")
@@ -182,20 +203,21 @@ def screen_tabs(motions, plan: TabPlan):
         if tab is not None:
             span = math.hypot(m.end[0]-m.start[0],m.end[1]-m.start[1])
             deepest = min(m.start[2],m.end[2])
-            measured[tab.side].append((span,deepest))
+            measured[tab].append((span,deepest))
             data["verified_tab_traverses"] += 1
     if len(below) != len(expected):
         return data,(below[len(expected)].line,"Retention tab plan: extra below-surface motion after final exit")
     for tab in plan.tabs:
-        span = min(a for a,b in measured[tab.side])
-        deepest = min(b for a,b in measured[tab.side])
+        span = min(a for a,b in measured[tab])
+        deepest = min(b for a,b in measured[tab])
         width,thickness = span-plan.diameter,plan.stock+deepest
         if width+TOL < tab.min_width or thickness+TOL < tab.min_thickness:
             return data,(0,f"Retention tab plan: nominal retention too small on {tab.side}")
-        data["tabs"].append({"side":tab.side,"programmed_span_mm":round(span,9),
+        data["tabs"].append({"side":tab.side,"start_mm":tab.start,"end_mm":tab.end,
+                             "programmed_span_mm":round(span,9),
                              "deepest_z_mm":round(deepest,9),
                              "nominal_width_mm":round(width,9),
                              "nominal_thickness_mm":round(thickness,9),
-                             "verified_passes":len(measured[tab.side])})
+                             "verified_passes":len(measured[tab])})
     data["passed"] = True
     return data,None

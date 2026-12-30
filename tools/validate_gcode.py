@@ -419,7 +419,7 @@ def main(argv=None):
     group.add_argument("--clamps", type=Path, help="Legacy JSON list of work-coordinate clamp rectangles and margins")
     group.add_argument("--fixture", type=Path, help="Measured four-clamp fixture JSON (recommended)")
     p.add_argument("--require-fixture", action="store_true", help="Fail if a measured fixture file is not supplied")
-    p.add_argument("--tab-plan", type=Path, help="Explicit schema-1 rectangular retention tab plan JSON")
+    p.add_argument("--tab-plan", type=Path, help="Explicit schema-1 or schema-2 rectangular retention tab plan JSON")
     p.add_argument("--require-tabs", action="store_true", help="Fail if no retention tab plan is supplied")
     p.add_argument("--machine-snapshot", type=Path, help="Fresh offline machine-coordinate snapshot")
     p.add_argument("--require-machine", action="store_true", help="Fail if no machine snapshot supplied")
@@ -474,7 +474,7 @@ def main(argv=None):
             if ts.get("passed"):
                 print(f"Verified passes: {ts['pass_count']}; tab traverses: {ts['verified_tab_traverses']}")
                 for tab in ts["tabs"]:
-                    print(f"  {tab['side']}: span {tab['programmed_span_mm']:g} mm; nominal width {tab['nominal_width_mm']:g} mm; thickness {tab['nominal_thickness_mm']:g} mm")
+                    print(f"  {tab['side']} {tab['start_mm']:g}–{tab['end_mm']:g}: span {tab['programmed_span_mm']:g} mm; nominal width {tab['nominal_width_mm']:g} mm; thickness {tab['nominal_thickness_mm']:g} mm")
         if result.air_cut_offset_mm is not None:
             print(f"Air cut: +{result.air_cut_offset_mm:g} mm offset; spindle-off screen")
         if result.machine_screen is not None:

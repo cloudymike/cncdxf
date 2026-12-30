@@ -1,4 +1,4 @@
-# Offline retention-tab validation (schema 1)
+# Offline retention-tab validation (schemas 1 and 2)
 
 Status: experimental, strict programmed-path screen; **not machining
 approval or proof of physical retention**. The owner supplied the text
@@ -26,12 +26,14 @@ If the base screen fails, the tab screen is marked not run; a pass
 without a plan warns that tabs were not screened. Use
 `--require-fixture` separately to require measured fixture screening.
 
-## Explicit plan
+## Explicit plans
+
+The unchanged four-tab design uses schema 1. The proposed [two-tab square](retention_tabs_two.md) uses schema 2; it has synthetic regression coverage, not a verified CAM export or physical cut. Both retain the strict complete-path comparison.
 
 [Square plan](../config/tabs/square_20mm_four_tabs.json):
 schema 1 uses G54 stock-min XY / stock-top Z and defines stock
 thickness, nominal tool diameter, nominal rectangle, strictly
-descending pass depths, and four side-specific tabs. `start_mm` /
+descending pass depths, and four side-specific tabs. Schema 2 uses the same field names, but explicitly permits 2–32 tabs on at least two distinct rectangle sides. Multiple intervals per side are permitted if they are strictly separated (not touching or overlapping); all intervals are inside the straight side and must independently meet the nominal width and thickness thresholds. Side order is west, north, east, south; intervals are traversed in increasing coordinates on west/north and decreasing coordinates on east/south. Input ordering is normalized, not treated as travel order. `start_mm` /
 `end_mm` are tangential coordinates (Y on west/east, X on north/south)
 in increasing coordinate order. `max_cut_z_mm` is the deepest allowed
 tab Z, a signed negative height. `min_thickness_mm` and
@@ -65,7 +67,7 @@ limits and fixture bounds. The tab screen then compares **every**
 below-surface motion, including vertical entries/exits, with the
 expected ordered path. It requires the expected clockwise rounded
 outside-offset rectangle, including quarter-circle corners, exact
-planned straight-segment endpoints, four tab traverses on every pass,
+planned straight-segment endpoints, every declared tab traverse on every pass (four for the reference, two for the proposed design),
 and the correct lift/return Z where a pass crosses below the tab depth.
 It rejects a missing or shifted tab, deeper/wider-than-planned motion,
 missing pass, wrong arc, extra below-surface move and any subsequent
@@ -83,12 +85,11 @@ particular expected sequence; the report counts verified traverses.
 
 ## Deliberate restrictions
 
-Schema 1 is **not a general geometric tab detector or material-removal
-simulation**. It requires one tab on each side of an axis-aligned
+Neither schema is **a general geometric tab detector or material-removal simulation**. It requires one tab on each side of an axis-aligned
 rectangle, clockwise travel starting at the bottom-left rounded
 corner's bottom tangent, four quarter-circle offset corners, and
 the exact three straight segments per side per pass as emitted by
-the tested DXF2GCODE release. It requires a single continuous sequence
+the tested DXF2GCODE release. Schema 2 retains the same corner and entry rules: a side with no tab is exactly one straight segment; sides with tabs must split at each declared interval with the expected raises and lowers. Split/merged segments outside that sequence are rejected, even if another CAM dialect might be geometrically equivalent. It requires a single continuous sequence
 of cutting passes and the final linear vertical exit at the entry point.
 Reversed direction, alternate starts, split/merged segments, different
 corner methods, ramps, other shapes, extra low movements and multiple
@@ -118,3 +119,16 @@ fixture schemas, missing tabs on the last pass, width/position/depth
 deviations, missing passes, later recuts, misplaced arc motion, invalid
 plans, fixture-tool mismatch, required-plan enforcement and preservation
 of original input bytes. No machine communication or CAM GUI is used.
+
+## Schema-2 regression
+
+Run `python3 -m unittest discover -s tests -p 'test_configurable_tabs.py' -v`.
+The suite checks the new drawing and plan, both measured fixture schemas,
+the independent synthetic two-tab path (66 moves, 16 arcs, 8 traverses),
+multiple intervals on one side including reverse coordinate order,
+invalid plans, incorrect path/plan pairing, missing/deeper/shifted or
+extra movement, and CLI input preservation. The report identifies each
+tab by side and increasing start/end interval so multiple intervals on
+one side cannot be combined as if they were one tab. The existing
+schema-1 reference regression remains unchanged. No actual reduced-tab
+physical retention strength is inferred.
