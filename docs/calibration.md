@@ -24,3 +24,8 @@ The next proposed test is a [separate centered 20 mm square with four
 retention regions](retention_tabs.md). It preserves the original drawing
 and avoids the installed DXF2GCODE arc-to-chord limitation on the disk.
 The actual tabbed export must be inspected before physical preflight.
+
+The owner-pasted square NC was reviewed offline. To repeat the tab
+screen on the original local export, use the explicit [tab plan and
+validator instructions](retention_tab_validation.md). Physical calibration
+results are still pending.

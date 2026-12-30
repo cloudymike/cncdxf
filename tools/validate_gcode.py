@@ -16,6 +16,7 @@ TOOL_COMMENT = re.compile(r"^\s*Tool\s+(\d+)\b", re.I)
 
 from fixture_geometry import Clamp, Fixture, load_fixture
 from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock
+from retention_tabs import Motion, TabPlan, load_plan, screen_tabs
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,7 @@ class Report:
     fixture_measured_on: str | None = None
     fixture_schema_version: int | None = None
     fixture_collision_model: str | None = None
+    tab_screen: dict | None = None
 
     @property
     def passed(self):
@@ -150,7 +152,7 @@ def arc_box(x, y, u, v, i, j, cw, tol):
             max(p[0] for p in points), max(p[1] for p in points))
 
 
-def validate(text: str, limits: Limits | None = None) -> Report:
+def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None = None) -> Report:
     """Fail closed on the first unsupported/unsafe block; never sends commands."""
     lim = limits or Limits()
     report = Report()
@@ -168,6 +170,15 @@ def validate(text: str, limits: Limits | None = None) -> Report:
             report.warn(0, "Height-aware screen assumes the lower assembly is bounded by the cutter/shank radius and the upper assembly by the recorded envelope; verify stick-out, all wider components and actual tool setup.")
         report.warn(0, "Fixture dimensions are user measurements, not independently verified; remeasure after moving clamps or changing stock/tool.")
         report.warn(0, "Initial XY/Z position is unknown; the first lift and actual starting position require independent manual clearance verification.")
+    tab_motions = []
+    if tab_plan is not None:
+        report.tab_screen = {"plan_id": tab_plan.plan_id, "passed": False, "not_run": True}
+        report.warn(0, "Retention tab screen checks a restricted programmed path and nominal dimensions only; verify actual material, tool diameter and retention strength.")
+        if lim.fixture and abs(lim.fixture.tool_diameter_mm - tab_plan.diameter) > EPS:
+            report.errors.append(Finding(0, "Retention tab plan tool diameter differs from measured fixture"))
+            return report
+    else:
+        report.warn(0, "No retention tab plan supplied; tab presence and survival not screened.")
     x = y = z = None
     motion = feed = speed = None
     spindle = ended = False
@@ -308,6 +319,9 @@ def validate(text: str, limits: Limits | None = None) -> Report:
                             label = f" {clamp.name}" if clamp.name is not None else f" {n}"
                             raise ValueError(f"Potential clamp{label} intersection ({component}; conservative swept rectangle)")
                     report.include((bx, by, lowz, ex, ey, highz))
+                if tab_plan is not None:
+                    tab_motions.append(Motion(line, motion, (x,y,z), (nx,ny,nz),
+                                              (w.get("I",0),w.get("J",0))))
                 x, y, z = nx, ny, nz
                 report.moves += 1
             elif active and motion in (2, 3):
@@ -327,6 +341,10 @@ def validate(text: str, limits: Limits | None = None) -> Report:
         report.errors.append(Finding(0, "Missing M2/M30 program end"))
     if tool_id is None:
         report.warn(0, "No recognized tool-ID comment; installed physical tool must be verified.")
+    if tab_plan is not None and not report.errors:
+        report.tab_screen, error = screen_tabs(tab_motions, tab_plan)
+        if error is not None:
+            report.errors.append(Finding(*error))
     return report
 
 
@@ -342,6 +360,8 @@ def main(argv=None):
     group.add_argument("--clamps", type=Path, help="Legacy JSON list of work-coordinate clamp rectangles and margins")
     group.add_argument("--fixture", type=Path, help="Measured four-clamp fixture JSON (recommended)")
     p.add_argument("--require-fixture", action="store_true", help="Fail if a measured fixture file is not supplied")
+    p.add_argument("--tab-plan", type=Path, help="Explicit schema-1 rectangular retention tab plan JSON")
+    p.add_argument("--require-tabs", action="store_true", help="Fail if no retention tab plan is supplied")
     p.add_argument("--json", action="store_true", help="JSON findings to stdout")
     a = p.parse_args(argv)
     try:
@@ -349,6 +369,12 @@ def main(argv=None):
         path, clamp_path, as_json = options.pop("file"), options.pop("clamps"), options.pop("json")
         fixture_path, require_fixture = options.pop("fixture"), options.pop("require_fixture")
         thickness, overcut = options.pop("stock_thickness_mm"), options.pop("overcut_mm")
+        tab_path, require_tabs = options.pop("tab_plan"), options.pop("require_tabs")
+        if require_tabs and not tab_path:
+            raise ValueError("--require-tabs needs --tab-plan")
+        tab_plan = load_plan(tab_path) if tab_path else None
+        if tab_plan is not None and thickness is not None and abs(float(thickness) - tab_plan.stock) > EPS:
+            raise ValueError("Explicit stock thickness differs from retention tab plan")
         if options["min_z"] is not None and (thickness is not None or overcut is not None):
             raise ValueError("Use --min-z or stock thickness/overcut, not both")
         if options["min_z"] is None:
@@ -364,7 +390,7 @@ def main(argv=None):
             if not isinstance(raw, list) or not raw:
                 raise ValueError("Clamp JSON must contain a nonempty list")
             options["clamps"] = tuple(Clamp(**item) for item in raw)
-        result = validate(path.read_text(encoding="utf-8-sig"), Limits(**options))
+        result = validate(path.read_text(encoding="utf-8-sig"), Limits(**options), tab_plan)
     except (OSError, ValueError, TypeError) as exc:
         p.exit(2, f"Input error: {exc}\n")
     if as_json:
@@ -375,6 +401,13 @@ def main(argv=None):
         if result.fixture_id:
             print(f"Fixture: {result.fixture_id} (measured {result.fixture_measured_on}; schema {result.fixture_schema_version}, {result.fixture_collision_model})")
         print(f"Motion blocks: {result.moves}; arcs: {result.arc_moves}")
+        if result.tab_screen is not None:
+            ts = result.tab_screen
+            print(f"Retention tabs: {ts['plan_id']} — " + ("PASS (nominal only)" if ts["passed"] else "NOT PASSED"))
+            if ts.get("passed"):
+                print(f"Verified passes: {ts['pass_count']}; tab traverses: {ts['verified_tab_traverses']}")
+                for tab in ts["tabs"]:
+                    print(f"  {tab['side']}: span {tab['programmed_span_mm']:g} mm; nominal width {tab['nominal_width_mm']:g} mm; thickness {tab['nominal_thickness_mm']:g} mm")
         if result.bounds:
             print(f"Known swept bounds (xmin,ymin,zmin,xmax,ymax,zmax): {result.bounds}")
         for label, findings in (("ERROR", result.errors), ("WARNING", result.warnings)):

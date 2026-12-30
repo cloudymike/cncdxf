@@ -16,6 +16,7 @@ Job / date: ______  DXF revision: ______  NC hash: ______  Bit: ______
 - [ ] Select Cubiko GRBL export, not LinuxCNC; verify actual modes, no unsupported commands or auto tool changes.
 - [ ] Inspect first/last moves, spindle speed and delay, every rapid XY travel and Z retract, all cutting/plunge depths and tab raises; verify arc handling.
 - [ ] Run offline validator with the current measured fixture and `--require-fixture`; investigate every finding and record fixture/NC hashes. A static pass is not physical clearance.
+- [ ] For a supported rectangular tabbed job, run the explicit [retention tab plan](../docs/retention_tab_validation.md) with `--tab-plan` and `--require-tabs`; verify all tab positions, depths and retention, and record the plan hash. For other contours manually review the entire cutting history. Neither method proves physical retention strength.
 - [ ] Visualize program in UGS; independently check physical envelope, travel limits and machine/work-coordinate offsets.
 - [ ] Conduct supervised spindle-disabled air cut with verified clearance and upper travel; restore and independently check G54 and spindle configuration afterward.
 - [ ] No outstanding collision or retention concerns. If any check fails, stop and investigate before machining.

@@ -1,7 +1,7 @@
 # Experimental retention-tab calibration square
 
-Status: proposed design and offline tests only. No CAM export of this
-drawing, physical clearance verification or actual cutting has been recorded.
+Status: owner-pasted CAM export reviewed offline on 2026-12-29. Physical
+clearance, retention strength and actual cutting have not been recorded.
 
 ## Why a separate square?
 
@@ -114,9 +114,9 @@ are unaffected. Do not mix separator conventions in one job.
    python3 tools/validate_gcode.py gcode/calibration/cubiko_square_20mm_tabs_test01.nc --fixture config/fixtures/job-measured-height-aware.json --require-fixture
    ```
 
-   The existing generic validator **does not prove tab presence or
-   retention**. A PASS alone cannot establish that this export has tabs.
-   Supply the actual NC for review before proceeding to the physical
+   For programmed tab verification add the explicit [retention tab plan](retention_tab_validation.md).
+   Generic validation without the plan does not check tabs. Even a successful
+   plan screen does not prove physical retention. Review the actual NC before proceeding to the physical
    [preflight checklist](../tests/preflight_checklist.md) and independently
    verified supervised spindle-disabled air cut.
 
@@ -146,3 +146,11 @@ the actual CAM output. No new dependency on ezdxf for CI.
 ```sh
 python3 -m unittest discover -s tests -p 'test_retention_tabs.py' -v
 ```
+
+## Owner-pasted export
+
+The 2026-12-29 square export uses the expected rounded clockwise offset,
+four passes, 16 corner arcs and four tab traverses on every pass. It was
+reviewed offline and reconstructed as inline regression blocks; see
+[automated retention tab validation](retention_tab_validation.md). No
+physical calibration or standalone NC artifact is claimed.

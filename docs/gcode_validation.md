@@ -68,3 +68,12 @@ The scanner rejects overlap of a conservative axis-aligned swept rectangle with 
 Use [the preflight checklist](../tests/preflight_checklist.md), inspect actual export in UGS, establish G54 and confirm bit entry, tabs and all motion clearances, then perform an independently verified supervised spindle-disabled air cut. The first owner-pasted DXF2GCODE export was screened offline; see [integration regression](dxf2gcode_integration.md). No physical test or machining approval has been recorded. Tests include reconstructed export blocks and synthetic rejected commands and geometry designed to expose failures. A static PASS is not permission to run the router.
 
 For comparison of the restricted syntax with upstream GRBL modal handling, see [upstream parser](https://github.com/gnea/grbl/blob/master/grbl/gcode.c). This is a reference, not proof of the Cubiko vendor fork's behavior.
+
+## Optional retention-tab screen
+
+Add `--tab-plan config/tabs/square_20mm_four_tabs.json --require-tabs` to
+the existing validator command for the dedicated square. The generic
+screen remains unchanged in scope, with an explicit warning when tabs
+are not screened. Schema 1 is a strict rectangular path check, not a
+general tab detector. See [retention tab validation](retention_tab_validation.md)
+for supported geometry, failure behavior, JSON output and limitations.
