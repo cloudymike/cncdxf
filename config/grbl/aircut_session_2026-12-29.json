@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "captured_on": "2026-12-29",
+  "units": "mm",
+  "controller_state": "Idle",
+  "coordinate_system": "G54",
+  "bounds_status": "nominal-unverified",
+  "g54_xyz_mm": [26.033, 7.242, -25.876],
+  "mpos_xyz_mm": [76.615, 56.780, -12.498],
+  "g92_xyz_mm": [0, 0, 0],
+  "tool_length_offset_mm": 0,
+  "machine_min_xyz_mm": [0, 0, -39],
+  "machine_max_xyz_mm": [152, 113, 0]
+}

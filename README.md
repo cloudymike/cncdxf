@@ -15,6 +15,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Experimental machining parameters](docs/machining_parameters.md)
 - [Calibration design and plan](docs/calibration.md)
 - [Known issues](docs/known_issues.md)
+- [Offline air-cut generation and machine-coordinate screen](docs/aircut.md)
 - [Preflight checklist](tests/preflight_checklist.md) and [results CSV](tests/calibration_results.csv)
 - [Change history](CHANGELOG.md)
 

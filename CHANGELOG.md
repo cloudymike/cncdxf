@@ -1,5 +1,10 @@
 # Change log
 
+## Unreleased — offline air-cut and travel screen
+- Generate separate elevated spindle-off copies after original and derived static validation; refuse overwrite.
+- Add optional machine-coordinate travel screening using explicitly supplied XYZ bounds and a session snapshot, including the start and swept arcs. Nominal bounds remain unverified.
+- Document the owner-reported paper setup and GRBL snapshot; no physical air cut or machining result recorded.
+
 ## Unreleased — material batch update
 - Owner measured five boards from a new 100-board batch; all reported 1.9 mm. Recorded sample data separately from physical calibration results.
 - Proposed final Z -2.0 mm (0.1 mm overcut into suitable backing); retain +12 mm retract and default feeds/stepdown.
