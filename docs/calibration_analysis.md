@@ -9,7 +9,7 @@ python3 tools/analyze_calibration.py --tolerance-mm 0.1 --min-tests 3
 python3 -m unittest discover -s tests -p 'test_analyze_calibration.py' -v
 ```
 
-Default output is Markdown to stdout; JSON is available for subsequent charts or analysis. Save a report using shell redirection to a new report file (never the CSV). Exit 0 means report generated, including the valid empty-data case; exit 2 means input/schema error. No physical calibration observations exist at initial release.
+Default output is Markdown to stdout; JSON is available for subsequent charts or analysis. Save a report using shell redirection to a new report file (never the CSV). Exit 0 means report generated, including the valid empty-data case; exit 2 means input/schema error. The initial release had no physical observations; the first trial now records provisional measurements, see [trial record](results/square_20mm_test01_2026-12-29.md).
 
 ## Recording conventions
 - One row per feature dimension observation, with a unique physical test ID for each workpiece/run. Multiple features in one test use the same ID and identical date, settings, G-code path and hash. Use distinct descriptive feature names, e.g. square X vs square Y. Repeated readings are allowed if different; exact duplicate observations excluding notes are rejected; if equal readings are independently meaningful, distinguish the measurement location in the feature name and use the same convention in each repeat run.
@@ -17,7 +17,7 @@ Default output is Markdown to stdout; JSON is available for subsequent charts or
 - Use the existing 26 column names. Blank nominal/measured fields are allowed for failed, aborted or pending records; a pass requires both. Measured without nominal is invalid. A supplied signed error must agree with measured minus nominal to 0.0005 mm; leave blank to calculate.
 - Enter result as pass, fail, aborted or pending. Record failed tests too; do not remove inconvenient data. For burning, tearout and chatter use yes/no/unknown; blank is unknown. Edge quality is free text; good, clean or excellent are the positive labels used for review criteria.
 - Record tab width and remaining material together (0/0 if no tabs used; both blank if unknown). Record actual G-code path and SHA-256 where available. The script checks hash syntax only; it does not verify file bytes or establish that the recorded code was executed. Use `sha256sum path/to/file.nc` on the actual file and retain the file and setup notes.
-- No invented data: unit tests construct synthetic rows only in temporary directories; the real CSV is unchanged.
+- No invented data: unit tests construct synthetic rows only in temporary directories; the real CSV contains only actual owner-reported observations.
 
 ## Analysis conventions
 - Group exact material (case insensitive), stock thickness, tool ID/diameter, commanded RPM, XY/Z feeds, stepdown, final Z, retract and tab settings. Within each, group by normalized feature name and nominal dimension. Profiles are displayed side by side, not mixed into one average across different settings.
