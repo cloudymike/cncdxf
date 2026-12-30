@@ -220,8 +220,9 @@ python3 tools/validate_gcode.py path/to/export.nc --fixture config/fixtures/job-
 ```
 
 The report identifies schema version, collision model and named component
-of potential contact. The model is tested using synthetic motion only;
-no real exported NC or physical trial has been validated yet. Use the
+of potential contact. The model is tested using synthetic motions and reconstructed owner-pasted
+exports (see [tab validation](retention_tab_validation.md)); no physical
+trial has been validated yet. Use the
 [preflight checklist](../tests/preflight_checklist.md) and independently
 confirm the actual installed tool geometry and margins before considering
 a supervised air cut. If new backing is installed, remeasure the complete
