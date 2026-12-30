@@ -11,6 +11,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Workholding and coordinate convention](docs/workholding.md)
 - [Tool library](docs/tool_library.md)
 - [Current material batch](config/materials/basswood_batch_2026-12-29.md) — 1.9 mm sampled thickness
+- [Current backed fixture setup](config/materials/backed_square_setup_2026-12-29.md) — 3.8 ±0.1 mm measured stack, 3.7 mm screening height
 - [Experimental machining parameters](docs/machining_parameters.md)
 - [Calibration design and plan](docs/calibration.md)
 - [Known issues](docs/known_issues.md)
@@ -21,7 +22,9 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 **Verified by owner:** Ubuntu 26.04.1 LTS; DXF2GCODE 20240509; Cubiko GRBL export option and original LinuxCNC option both visible; parameters persist after restart; X11 alias works; process exit 0; active configuration retract is 12 mm.
 
-**Not validated:** exported G-code, actual cutting parameters, direct plunge suitability, tab generation, per-job stock thickness (five samples from the new batch measured 1.9 mm), clamp footprints and full spindle clearance, physical air cut, actual plywood test cuts. Do not run generated files before the preflight checks.
+**Offline verified:** owner-pasted disk and square exports, fixture screening, square retention-tab toolpath and local validator run; see [tab validation](docs/retention_tab_validation.md).
+
+**Not physically validated:** cutting parameters under load, direct plunge suitability, actual tab strength, per-job stock thickness and flatness, full spindle/path clearance, physical air cut and plywood test cuts. Do not run generated files before the preflight checks.
 
 ## Repository conventions
 
