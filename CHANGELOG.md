@@ -1,5 +1,10 @@
 # Change log
 
+## Unreleased — project goals and external design policy
+- Agree decorative crafts, occasional designs, ±0.2 mm accuracy, 75 mm centered envelope target, flexible material/tool selection and predictable workflow before automation.
+- Establish experimental design guidelines and local-only third-party design policy; document downloaded DXF stretch case without distributing geometry.
+- No live or machining settings changed.
+
 ## Unreleased — second physical calibration
 - Record successful owner-reported Test 02 air cut and four-tab through-cut; no bottom lip, all four sides 20.2 mm and both diagonals 28.3 mm.
 - Record nonzero G92 before final manual recalibration, valid pre-/post-air snapshots, static validation and unchanged machining settings.
