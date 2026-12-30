@@ -1,6 +1,6 @@
 # Experimental machining parameters
 
-No physical cuts have yet validated these candidate settings. Values represent the previously agreed starting profile, not manufacturer-approved feeds or cutting limits. Confirm bit entry capability and physical clearances first.
+Values are experimental, not manufacturer-approved feeds or cutting limits. The 1.6 mm profile (10000 RPM, 250/40 mm/min, 0.5 mm step, -2.0 mm final, +12 mm retract) is the preferred experimental baseline for this backed 1.9 mm batch after two owner-reported four-tab through-cuts. See [Test 01](results/square_20mm_test01_2026-12-29.md) and [Test 02](results/square_20mm_test02_2026-12-29.md). It is not calibrated for dimensional accuracy, other tooling, two tabs, or other shapes. Confirm bit entry and physical clearances for each run.
 
 | Parameter | 1.0 mm | 1.6 mm (default) | 3.0 mm |
 |---|---:|---:|---:|
@@ -20,8 +20,10 @@ The owner sampled five boards from the new 100-board batch; all measured
 1.9 mm. See the [material batch record](../config/materials/basswood_batch_2026-12-29.md).
 The proposed repository defaults are 1.6 mm, 10000 RPM, 250/40 feeds,
 -0.5 slice, -2.0 final, 0 surface, +1 mm slow approach, +12 mm retract,
-scale 1.0. The recorded live configuration is still the historical
--1.7 mm profile until the owner deliberately changes it.
+scale 1.0. The preserved historical configuration capture has -1.7 mm;
+the owner-reported four-tab NC uses -2.0 mm and Tool 1 (1.6 mm), not
+the prospective tool-table identifier in the table above. Preserve
+actual exported tool parameters and verify the installed bit.
 
 For actual 1.9 mm stock, -2.0 implies a proposed 0.1 mm overcut into suitable
 sacrificial backing; actual thickness, flatness and backing determine
