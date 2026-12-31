@@ -65,3 +65,38 @@ existing colon-prefixed parameterized layer names require migration or
 the explicit legacy option `--layer-separator ':'`. Historical config
 snapshots are intentionally unchanged. See [retention tabs](retention_tabs.md)
 for the dedicated square and the verification procedure.
+
+## Restore an installer backup
+
+Close DXF2GCODE. Backups created by an explicit installer apply are
+complete copies of the configuration root in
+`config/dxf2gcode/backup-YYYYMMDD-HHMMSS-ffffff/` (local, ignored by Git).
+Select a backup intentionally; inspect the main and postprocessor versions
+before restoring. A 2019 profile is not compatible with this 2024 release.
+
+```sh
+cd ~/cncdxf
+ls -ldt config/dxf2gcode/backup-*/
+backup="$HOME/cncdxf/config/dxf2gcode/backup-XXXX"  # replace XXXX
+find "$backup" -type f
+grep -H config_version "$backup"/config/*.cfg "$backup"/postpro_config/*.cfg
+```
+
+Once the backup contents and versions (9.12/8.1) are confirmed, preserve
+the existing configuration and restore the entire snapshot, not an
+overlay that could leave additional .cfg files behind:
+
+```sh
+active="$HOME/.config/dxf2gcode"
+if [ -d "$backup/config" ] && [ -d "$backup/postpro_config" ]; then
+    mv "$active" "${active}.before-restore-$(date +%Y%m%d-%H%M%S)" &&
+    cp -a "$backup" "$active"
+fi
+```
+
+Restart and verify export choices, tool table, -2.0 mm depth for the
+current backed stock, +12 mm retract and compensation settings. An older
+backup may not include the Cubiko postprocessor or may use different
+machining settings; restore does not reinstall the application.
+The new [batch exporter](batch_dxf2gcode.md) does not modify the active
+configuration and needs no restore.
