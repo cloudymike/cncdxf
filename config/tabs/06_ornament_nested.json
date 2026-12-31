@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "plan_id": "06_ornament-nested-experimental",
+  "source_sha256": "22959d1b1245358533e03f723f35a624f76be459724cee75c0bb58e055932faa",
+  "targets": [
+    {
+      "name": "exterior",
+      "role": "OUTSIDE",
+      "tabs": [
+        {
+          "name": "exterior-west",
+          "box_mm": [
+            9.5,
+            48.18,
+            15.5,
+            51.82
+          ]
+        },
+        {
+          "name": "exterior-east",
+          "box_mm": [
+            84.5,
+            48.18,
+            90.5,
+            51.82
+          ]
+        },
+        {
+          "name": "exterior-south",
+          "box_mm": [
+            48.18,
+            9.5,
+            51.82,
+            15.5
+          ]
+        },
+        {
+          "name": "exterior-north",
+          "box_mm": [
+            48.18,
+            84.5,
+            51.82,
+            90.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-1",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-1-west",
+          "box_mm": [
+            44.5,
+            48.18,
+            49.0,
+            51.82
+          ]
+        },
+        {
+          "name": "interior-1-east",
+          "box_mm": [
+            51.0,
+            48.18,
+            55.5,
+            51.82
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-2",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-2-west",
+          "box_mm": [
+            45.5,
+            77.18,
+            49.0,
+            80.82
+          ]
+        },
+        {
+          "name": "interior-2-east",
+          "box_mm": [
+            51.0,
+            77.18,
+            54.5,
+            80.82
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-3",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-3-west",
+          "box_mm": [
+            65.0,
+            48.18,
+            69.5,
+            51.82
+          ]
+        },
+        {
+          "name": "interior-3-east",
+          "box_mm": [
+            71.5,
+            48.18,
+            76.0,
+            51.82
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-4",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-4-west",
+          "box_mm": [
+            54.75,
+            65.93352078,
+            59.25,
+            69.57352078
+          ]
+        },
+        {
+          "name": "interior-4-east",
+          "box_mm": [
+            61.25,
+            65.93352078,
+            65.75,
+            69.57352078
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-5",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-5-west",
+          "box_mm": [
+            34.25,
+            65.93352078,
+            38.75,
+            69.57352078
+          ]
+        },
+        {
+          "name": "interior-5-east",
+          "box_mm": [
+            40.75,
+            65.93352078,
+            45.25,
+            69.57352078
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-6",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-6-west",
+          "box_mm": [
+            24.0,
+            48.18,
+            28.5,
+            51.82
+          ]
+        },
+        {
+          "name": "interior-6-east",
+          "box_mm": [
+            30.5,
+            48.18,
+            35.0,
+            51.82
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-7",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-7-west",
+          "box_mm": [
+            34.25,
+            30.42647922,
+            38.75,
+            34.06647922
+          ]
+        },
+        {
+          "name": "interior-7-east",
+          "box_mm": [
+            40.75,
+            30.42647922,
+            45.25,
+            34.06647922
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-8",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-8-west",
+          "box_mm": [
+            54.75,
+            30.42647922,
+            59.25,
+            34.06647922
+          ]
+        },
+        {
+          "name": "interior-8-east",
+          "box_mm": [
+            61.25,
+            30.42647922,
+            65.75,
+            34.06647922
+          ]
+        }
+      ]
+    }
+  ]
+}
