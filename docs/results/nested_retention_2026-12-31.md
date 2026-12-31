@@ -17,3 +17,13 @@ Both required checks passed; this does not mean every candidate passed.
 No physical cuts were performed. No physical strength, accuracy or
 machine travel approval is inferred. Frame is the appropriate next
 physical-test candidate after fresh review and preflight.
+
+## Final PR #27 run
+
+[Final CI run](https://github.com/cloudymike/cncdxf/actions/runs/53040127662),
+head `5d4beeeb513e91859963ca3eb990cc325ef32072`: both required checks
+passed. Frame retained all eight nominal tabs with two deep traversals each.
+The ornament was rejected before retention evaluation:
+`Compensated cutting bounds differ from nominal exterior by >0.04 mm`.
+No ornament package was published. Investigate this separately; do not
+relax tolerances simply to obtain a pass.
