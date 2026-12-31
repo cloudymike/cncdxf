@@ -60,3 +60,5 @@ jobs:
         run: /usr/bin/python3 -m unittest discover -s tests/integration -v
       - name: Measure experimental compensation against DXF contours
         run: /usr/bin/python3 tests/integration/run_compensation_experiment.py
+      - name: Verify experimental nested compensation and contour order
+        run: /usr/bin/python3 tests/integration/run_nested_contour_experiment.py

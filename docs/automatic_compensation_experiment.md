@@ -89,3 +89,10 @@ blocks adopting automatic compensation as the routine workflow.
 Even all candidate checks passing would require a fresh physical
 preflight, retention strategy and supervised air cut before a first
 machining trial.
+
+## Recorded results and follow-up
+
+See [PR #23 actual native results](results/automatic_compensation_2026-12-30.md).
+The [single-layer nested experiment](nested_contour_experiment.md)
+investigates the frame and ornament wrong-side offset and outer-first
+ordering without changing the machining baseline.
