@@ -88,3 +88,45 @@ Use `--air-cut-offset-mm 3` to screen a separately generated spindle-off
 copy, with the cutting profile translated by +3 mm. Do not use a cutting
 tab plan with that mode. See [air-cut workflow](aircut.md) for the schema,
 generation command, independent validation and manual preflight.
+
+## Cutting geometry report
+
+In addition to the unchanged known swept XYZ bounds (includes return
+to X0 Y0) and optional machine-coordinate bounds, a passing original
+cutting program reports the cutting tool-center XY bounds, width, height,
+bounding-box center and margins to the configured XY rectangle
+(default X/Y 0–100 mm). These are informational; they do not alter any
+screening rule. The margins are distances from the **tool center** to
+the configured rectangle, not clearances to clamps or actual measured
+stock. The user must check the rectangle matches the stock. XY feed
+blocks with any portion below stock are included conservatively in full;
+planar arcs include swept cardinal extrema, not just endpoints. Rapids,
+above-stock feed moves, and vertical-only plunges/retracts are excluded.
+There is no complete cutting geometry report for a failed screen or
+spindle-off elevated air cut (the low-level partial bounds field can
+contain only the moves processed before failure).
+
+Example with the owner-reviewed compensated untabbed heart, **review
+only, not a runnable job**:
+
+```sh
+python3 tools/validate_gcode.py gcode/calibration/heart_compensated_review.nc \
+  --fixture config/fixtures/job-measured-height-aware.json --require-fixture \
+  --outer-profile-tool-diameter-mm 1.6
+```
+
+Expected cutting tool-center X11.700–88.300, Y14.358–85.643,
+width 76.600, height 71.285, center near (50,50). The whole-program
+minimum X/Y is still zero because of the return. With the explicit
+outside profile option the nominal finished-part box is inset by the
+radius on each side (75.0 × 69.685 mm). This estimate is only meaningful
+if the operator has independently verified a single closed exterior
+contour, correct outside compensation, and a matching tool diameter.
+The same explicit diameter also reports nominal cutter-edge margins
+(tool-center margins minus radius), not fixture clearance.
+The validator cannot infer compensation, part-vs-hole topology, cutter
+deflection, or dimensional accuracy from G-code. Omit the option for
+complex, open, mixed or unverified paths. The option rejects nonpositive
+or nonfinite diameters, air cuts and mismatch with supplied fixture.
+JSON adds `cutting_xy_bounds` and `cutting_geometry` (null when not
+available); existing keys and exit status semantics remain unchanged.
