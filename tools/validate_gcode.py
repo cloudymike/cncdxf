@@ -73,6 +73,8 @@ class Report:
     tab_screen: dict | None = None
     machine_screen: dict | None = None
     air_cut_offset_mm: float | None = None
+    cutting_xy_bounds: list[float] | None = None
+    cutting_geometry: dict | None = None
 
     @property
     def passed(self):
@@ -81,6 +83,14 @@ class Report:
     def warn(self, line, message):
         if not any(x.message == message for x in self.warnings):
             self.warnings.append(Finding(line, message))
+
+    def include_cutting_xy(self, box):
+        if self.cutting_xy_bounds is None:
+            self.cutting_xy_bounds = list(box)
+        else:
+            a = self.cutting_xy_bounds
+            self.cutting_xy_bounds = [min(a[0], box[0]), min(a[1], box[1]),
+                                      max(a[2], box[2]), max(a[3], box[3])]
 
     def include(self, box):
         if self.bounds is None:
@@ -156,10 +166,17 @@ def arc_box(x, y, u, v, i, j, cw, tol):
 
 
 def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None = None,
-             *, machine: MachineSnapshot | None = None, air_offset: float | None = None) -> Report:
+             *, machine: MachineSnapshot | None = None, air_offset: float | None = None,
+             outer_profile_tool_diameter_mm: float | None = None) -> Report:
     """Fail closed on the first unsupported/unsafe block; never sends commands."""
     lim = limits or Limits()
     report = Report(air_cut_offset_mm=air_offset)
+    if outer_profile_tool_diameter_mm is not None:
+        if (not math.isfinite(outer_profile_tool_diameter_mm) or outer_profile_tool_diameter_mm <= 0
+                or air_offset is not None):
+            raise ValueError("Outside profile estimate requires a positive finite diameter and original cutting file")
+        if lim.fixture and abs(lim.fixture.tool_diameter_mm - outer_profile_tool_diameter_mm) > EPS:
+            raise ValueError("Outside profile estimate diameter differs from fixture")
     air_min_z = None
     if air_offset is not None:
         if (not math.isfinite(air_offset) or air_offset <= 0
@@ -359,6 +376,8 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
                             label = f" {clamp.name}" if clamp.name is not None else f" {n}"
                             raise ValueError(f"Potential clamp{label} intersection ({component}; conservative swept rectangle)")
                     report.include((bx, by, lowz, ex, ey, highz))
+                    if motion != 0 and xy and lowz < -EPS and (motion in (2, 3) or x != nx or y != ny):
+                        report.include_cutting_xy((bx, by, ex, ey))
                 if machine is not None:
                     sx, sy, sz = machine.start_work
                     px, py, pz = (sx if x is None else x, sy if y is None else y,
@@ -404,6 +423,26 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
             report.errors.append(Finding(*error))
     if report.machine_screen is not None:
         report.machine_screen["passed"] = report.passed
+    if report.passed and report.cutting_xy_bounds is not None:
+        x0,y0,x1,y1 = report.cutting_xy_bounds
+        g = {"tool_center_xy_bounds_mm": [x0,y0,x1,y1],
+             "width_mm": x1-x0, "height_mm": y1-y0,
+             "center_xy_mm": [(x0+x1)/2,(y0+y1)/2],
+             "center_path_margins_to_configured_rectangle_mm": {
+                 "left":x0-lim.xmin,"right":lim.xmax-x1,
+                 "bottom":y0-lim.ymin,"top":lim.ymax-y1}}
+        if outer_profile_tool_diameter_mm is not None:
+            diameter = outer_profile_tool_diameter_mm
+            radius = diameter/2
+            g["nominal_cutter_edge_margins_to_configured_rectangle_mm"] = {
+                k: v-radius for k,v in g["center_path_margins_to_configured_rectangle_mm"].items()}
+            if min(x1-x0,y1-y0) <= diameter:
+                report.warn(0, "Outside profile estimate unavailable: toolpath bounds too small")
+            else:
+                g["estimated_single_outside_part_xy_bounds_mm"] = [x0+radius,y0+radius,x1-radius,y1-radius]
+                g["estimated_single_outside_part_width_height_mm"] = [x1-x0-diameter,y1-y0-diameter]
+                report.warn(0, "Outside part estimate assumes one closed, correctly compensated exterior profile; not inferred or verified from G-code")
+        report.cutting_geometry = g
     return report
 
 
@@ -424,6 +463,7 @@ def main(argv=None):
     p.add_argument("--machine-snapshot", type=Path, help="Fresh offline machine-coordinate snapshot")
     p.add_argument("--require-machine", action="store_true", help="Fail if no machine snapshot supplied")
     p.add_argument("--air-cut-offset-mm", type=float, help="Screen an elevated spindle-off file; limits refer to source profile")
+    p.add_argument("--outer-profile-tool-diameter-mm", type=float, help="Opt-in nominal part bounds estimate; only for a single closed external compensated contour")
     p.add_argument("--json", action="store_true", help="JSON findings to stdout")
     a = p.parse_args(argv)
     try:
@@ -434,6 +474,7 @@ def main(argv=None):
         tab_path, require_tabs = options.pop("tab_plan"), options.pop("require_tabs")
         machine_path, require_machine = options.pop("machine_snapshot"), options.pop("require_machine")
         air_offset = options.pop("air_cut_offset_mm")
+        outside_diameter = options.pop("outer_profile_tool_diameter_mm")
         if require_machine and not machine_path:
             raise ValueError("--require-machine needs --machine-snapshot")
         machine = load_snapshot(machine_path) if machine_path else None
@@ -457,7 +498,7 @@ def main(argv=None):
             if not isinstance(raw, list) or not raw:
                 raise ValueError("Clamp JSON must contain a nonempty list")
             options["clamps"] = tuple(Clamp(**item) for item in raw)
-        result = validate(path.read_text(encoding="utf-8-sig"), Limits(**options), tab_plan, machine=machine, air_offset=air_offset)
+        result = validate(path.read_text(encoding="utf-8-sig"), Limits(**options), tab_plan, machine=machine, air_offset=air_offset, outer_profile_tool_diameter_mm=outside_diameter)
     except (OSError, ValueError, TypeError, OverflowError) as exc:
         p.exit(2, f"Input error: {exc}\n")
     if as_json:
@@ -484,6 +525,15 @@ def main(argv=None):
             print(f"Machine swept XYZ bounds (including supplied start): {ms['swept_bounds_mm']}")
         if result.bounds:
             print(f"Known swept bounds (xmin,ymin,zmin,xmax,ymax,zmax): {result.bounds}")
+        if result.cutting_geometry:
+            g = result.cutting_geometry
+            print(f"Cutting tool-center XY bounds (xmin,ymin,xmax,ymax): {g['tool_center_xy_bounds_mm']}")
+            print(f"Cutting path W/H: {g['width_mm']:.3f} / {g['height_mm']:.3f} mm; center: {g['center_xy_mm']}")
+            print(f"Tool-center margins to configured rectangle: {g['center_path_margins_to_configured_rectangle_mm']}")
+            if "estimated_single_outside_part_xy_bounds_mm" in g:
+                print(f"Nominal cutter-edge margins to configured rectangle: {g['nominal_cutter_edge_margins_to_configured_rectangle_mm']}")
+                print(f"Estimated outside part XY bounds: {g['estimated_single_outside_part_xy_bounds_mm']}")
+                print(f"Estimated outside part W/H: {g['estimated_single_outside_part_width_height_mm']}")
         for label, findings in (("ERROR", result.errors), ("WARNING", result.warnings)):
             for finding in findings:
                 print(f"{label} line {finding.line}: {finding.message}")
