@@ -62,6 +62,9 @@ def _num(v):
 
 
 def parse_plan(raw):
+    if isinstance(raw, dict) and type(raw.get("schema_version")) is int and raw["schema_version"] == 3:
+        from heart_retention import parse_heart
+        return parse_heart(raw)
     _keys(raw, ("schema_version", "plan_id", "coordinate_system",
                 "stock_thickness_mm", "tool_diameter_mm", "rectangle_mm",
                 "pass_depths_mm", "tabs"))
@@ -184,6 +187,9 @@ def _matches(actual, expected):
 
 def screen_tabs(motions, plan: TabPlan):
     """Return (report data, first error or None); inspect ALL below-surface history."""
+    if plan.schema_version == 3:
+        from heart_retention import screen_heart
+        return screen_heart(motions, plan)
     data = {"plan_id":plan.plan_id,"schema_version":plan.schema_version,"model":"strict-cw-rectangle",
             "passed":False,"pass_count":0,"verified_tab_traverses":0,"tabs":[]}
     # Include all motion with any negative Z (even a vertical plunge/recut).

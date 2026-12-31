@@ -132,3 +132,10 @@ tab by side and increasing start/end interval so multiple intervals on
 one side cannot be combined as if they were one tab. The existing
 schema-1 reference regression remains unchanged. No actual reduced-tab
 physical retention strength is inferred.
+
+## Experimental schema 3: reviewed heart only
+
+The [three-tab heart revision](heart_three_tabs.md) adds an independent
+strict profile for the specific owner-reviewed compensated heart.
+It is not a generic relaxation of rectangular schemas 1 and 2. Its
+actual tabbed CAM export and physical retention are not yet verified.
