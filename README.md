@@ -13,6 +13,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Isolated DXF2GCODE batch exports and integration testing](docs/batch_dxf2gcode.md)
 - [Experimental automatic compensation matrix](docs/automatic_compensation_experiment.md)
 - [Experimental nested contour preparation](docs/nested_contour_experiment.md)
+- [DXF inspector and preparation tool (experimental)](docs/dxf_preparation.md)
 - [Machine and controller](docs/machine.md)
 - [DXF-to-G-code workflow](docs/workflow.md)
 - [Workholding and coordinate convention](docs/workholding.md)
