@@ -1,6 +1,6 @@
-# 75 mm heart: proposed three-tab revision
+# 75 mm heart: three-tab revision
 
-**Experimental; no actual tabbed CAM export or physical test yet.**
+**Owner-confirmed actual CAM export, air cut and physical cut on 2026-12-30.** See [Heart Test 01](results/heart_75mm_test01_2026-12-30.md) for measured results, photos and limits. Retention remains experimental for other jobs.
 The owner reviewed the original heart and confirmed the compensated
 untabbed export passed fixture screening on 2026-12-30. Do not machine
 that untabbed export. The [original DXF](../designs/examples/01_heart.dxf)
@@ -54,7 +54,7 @@ length minus diameter and stock plus deepest Z are reported; the CLI
 interval numbers for these tabs are distances along their respective
 straight segment, not X or Y coordinates. Expected 48 arcs and 12 tab
 traverses, of which six are raised on the last two passes. The synthetic
-unit test is not a CAM export. A different start, direction, split or
+unit test is not a CAM export. The owner-reported actual export did pass this screen (142 moves, 48 arcs, 12 traverses). A different start, direction, split or
 other CAM difference fails closed; investigate rather than changing the
 plan merely to pass. This schema is not a general curved-contour
 retention validator; schemas 1/2 remain unchanged for squares.

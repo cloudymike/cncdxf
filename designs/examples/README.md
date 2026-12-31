@@ -1,8 +1,7 @@
 # Original decorative DXF examples
 
 Six original, geometric decorative designs for the owner's occasional
-craft cutouts. **Geometry checked, not CAM-exported or physically
-machined.** They deliberately increase complexity from simple outlines
+craft cutouts. **Original untabbed examples are geometry-checked, not machining-approved.** The separate three-tab heart revision has one [owner-confirmed physical test](../../docs/results/heart_75mm_test01_2026-12-30.md). They deliberately increase complexity from simple outlines
 to multiple openings. These are independent original drawings, not
 tracings or derivatives of downloaded artwork.
 
@@ -129,12 +128,11 @@ python3 -m unittest discover -s tests -p test_decorative_examples.py -v
 
 No new runtime dependency, generated NC, machine settings or physical
 validation claim is included. The owner-agreed dimensional target is
-±0.2 mm for applicable finished measurements; this remains to be
-demonstrated for these examples.
+±0.2 mm for applicable finished measurements; this has been demonstrated as reported for one three-tab heart revision only, not the remaining examples.
 
 ## Experimental revisions
 
 - [Heart with three tabs](revisions/01_heart_3tabs.dxf):
   [design, plan and export procedure](../../docs/heart_three_tabs.md).
   The owner-reviewed untabbed contour is preserved; actual tabbed CAM
-  export and machining remain pending.
+  export, supervised air cut and physical machining passed on 2026-12-30; see [results](../../docs/results/heart_75mm_test01_2026-12-30.md).

@@ -1,6 +1,6 @@
 # Experimental machining parameters
 
-Values are experimental, not manufacturer-approved feeds or cutting limits. The 1.6 mm profile (10000 RPM, 250/40 mm/min, 0.5 mm step, -2.0 mm final, +12 mm retract) is the preferred experimental baseline for this backed 1.9 mm batch after two owner-reported four-tab through-cuts. See [Test 01](results/square_20mm_test01_2026-12-29.md) and [Test 02](results/square_20mm_test02_2026-12-29.md). It is not calibrated for dimensional accuracy, other tooling, two tabs, or other shapes. Confirm bit entry and physical clearances for each run.
+Values are experimental, not manufacturer-approved feeds or cutting limits. The 1.6 mm profile (10000 RPM, 250/40 mm/min, 0.5 mm step, -2.0 mm final, +12 mm retract) is the preferred experimental baseline for this backed 1.9 mm batch after two owner-reported four-tab through-cuts and one successful [three-tab heart](results/heart_75mm_test01_2026-12-30.md). See [Test 01](results/square_20mm_test01_2026-12-29.md) and [Test 02](results/square_20mm_test02_2026-12-29.md). The heart measurements met ±0.2 mm as reported (width at limit); repeatability, other tooling, two-tab squares and other shapes remain unverified. Confirm bit entry and physical clearances for each run.
 
 | Parameter | 1.0 mm | 1.6 mm (default) | 3.0 mm |
 |---|---:|---:|---:|

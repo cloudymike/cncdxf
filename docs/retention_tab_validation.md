@@ -137,5 +137,4 @@ physical retention strength is inferred.
 
 The [three-tab heart revision](heart_three_tabs.md) adds an independent
 strict profile for the specific owner-reviewed compensated heart.
-It is not a generic relaxation of rectangular schemas 1 and 2. Its
-actual tabbed CAM export and physical retention are not yet verified.
+It is not a generic relaxation of rectangular schemas 1 and 2. The owner-reported actual tabbed export passed and all three tabs survived the [physical heart trial](results/heart_75mm_test01_2026-12-30.md). This supports the specific setup only.

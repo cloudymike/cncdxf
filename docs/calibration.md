@@ -36,3 +36,5 @@ workflow beyond calibration squares with six centered craft designs in a
 75 mm target envelope. All examples require reviewed CAM export, retention,
 fixture/travel validation, preflight and physical tests. Start with the
 heart; internal openings and larger near-corner paths are separate steps.
+
+The [first three-tab heart trial](results/heart_75mm_test01_2026-12-30.md) now demonstrates the large centered outside contour, actual angled BREAKS regions and retention screen, 75.2 × 69.8 mm measured, and three tabs retained. Internal openings remain untested; use a separate reviewed job.
