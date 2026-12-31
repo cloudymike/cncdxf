@@ -6,7 +6,7 @@ to master, with no path filters. The stable check name is **CNC unit tests**
 (workflow: CNC CI). Both Python 3.12 and 3.14 must pass in the same job;
 3.14 matches Ubuntu 26.04's Python generation. The GitHub-hosted Ubuntu
 26.04 runner matches the CNC computer's OS release, but not its installed
-packages, hardware or live configuration. No extra
+packages, hardware or live configuration. For the unit-test job, no extra
 Python dependencies, Linux GUI, machine access or live settings are needed.
 Actions are pinned to commit SHAs, with a read-only repository token and
 checkout credentials not persisted.
@@ -47,3 +47,13 @@ All further edits must be submitted in a new branch and pull request.
 Only the owner decides when to merge. Passing CI checks software behavior,
 not actual machining safety; preflight, fixture checks, and supervised
 physical calibration remain mandatory.
+
+## Native CAM integration job
+
+In addition to the unchanged Python job, **DXF2GCODE integration** runs
+actual batch exports with apt-installed `dxf2gcode xvfb xauth` on Ubuntu
+26.04. See [batch DXF2GCODE](batch_dxf2gcode.md) for local reproduction,
+test coverage and limitations. It uses temporary profiles, never live
+settings or machine access. After the native job succeeds, the owner can
+add **DXF2GCODE integration** as an additional required check in the
+existing branch protection rule; retain **CNC unit tests**.

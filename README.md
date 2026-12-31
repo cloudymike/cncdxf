@@ -9,7 +9,8 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Practical design guidelines](docs/design_guidelines.md)
 - [External design and license policy](designs/external/README.md)
 
-- [Software installation and configuration](docs/software_setup.md)
+- [Software installation, configuration and backup restoration](docs/software_setup.md)
+- [Isolated DXF2GCODE batch exports and integration testing](docs/batch_dxf2gcode.md)
 - [Machine and controller](docs/machine.md)
 - [DXF-to-G-code workflow](docs/workflow.md)
 - [Workholding and coordinate convention](docs/workholding.md)
