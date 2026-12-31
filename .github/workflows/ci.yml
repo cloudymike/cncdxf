@@ -58,3 +58,5 @@ jobs:
           dpkg-query -W dxf2gcode xvfb xauth
       - name: Run real DXF exports and validate review paths
         run: /usr/bin/python3 -m unittest discover -s tests/integration -v
+      - name: Measure experimental compensation against DXF contours
+        run: /usr/bin/python3 tests/integration/run_compensation_experiment.py
