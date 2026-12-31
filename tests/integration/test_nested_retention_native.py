@@ -1,4 +1,5 @@
 """Native BREAKS regression on nested designs; no physical machining."""
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -10,6 +11,7 @@ from review_job import run_review
 from run_compensation_experiment import findings
 from fixture_geometry import load_fixture
 from validate_gcode import Limits
+from frame_test import check as frame_preflight
 
 
 class NativeNestedRetention(unittest.TestCase):
@@ -31,6 +33,23 @@ class NativeNestedRetention(unittest.TestCase):
                                  Limits(fixture=load_fixture(fixture)))
             self.assertTrue(independent["geometry_pass"],independent)
             self.assertTrue(independent["inside_before_outside"],independent)
+
+            # Synthetic coordinates are deliberately not live machine readings.
+            snapshot = dict(schema_version=1, captured_on="2026-12-31", units="mm",
+                controller_state="Idle", coordinate_system="G54", bounds_status="nominal-unverified",
+                g54_xyz_mm=[26,5,-26], mpos_xyz_mm=[76,55,-14], g92_xyz_mm=[0,0,0],
+                tool_length_offset_mm=0, machine_min_xyz_mm=[0,0,-39],
+                machine_max_xyz_mm=[152,113,0])
+            start=Path(tmp)/"start.json"
+            end=Path(tmp)/"end.json"
+            start.write_text(json.dumps(snapshot))
+            snapshot["mpos_xyz_mm"]=[26,5,-11]
+            end.write_text(json.dumps(snapshot))
+            air=frame_preflight(output,fixture,start,"air")
+            cut=frame_preflight(output,fixture,end,"cut")
+            self.assertEqual(air["air_sha256"],cut["air_sha256"])
+            self.assertFalse(cut["machining_approved"])
+            print("FRAME_PREFLIGHT native air and cut static PASS (synthetic snapshots)",flush=True)
 
     def test_ornament_characterization(self):
         # Arc-break behavior is uncertain. Do not treat a rejected candidate
