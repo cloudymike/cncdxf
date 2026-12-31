@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Generate an offline, UNAPPROVED DXF2GCODE review export in an isolated profile."""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import tempfile
+
+from configure_cubiko_2024 import prepare
+from stock_profile import final_z_for_stock
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGINAL = ROOT / "config/dxf2gcode/original"
+POST_HEADER = "(Used Postprocessor: cubiko_grbl.cfg)"
+FORMAT_HEADER = "(Output format description: G-CODE for Cubiko GRBL)"
+REVIEW_HEADER = "(BATCH REVIEW ONLY - NOT APPROVED FOR MACHINING)\n"
+
+
+def isolated_profile(work: Path) -> dict[str, str]:
+    """Use the same version-checked preparation as the installer, without applying it."""
+    home = work / "home"
+    config = home / ".config"
+    profile = config / "dxf2gcode"
+    project = work / "project"
+    for folder in (profile / "config", profile / "postpro_config",
+                   project / "designs", project / "gcode", project / "projects",
+                   home / ".cache", home / ".local/share", home / ".local/state",
+                   work / "runtime"):
+        folder.mkdir(parents=True)
+    (work / "runtime").chmod(0o700)
+    main, post = prepare(
+        (ORIGINAL / "config.cfg").read_text(),
+        (ORIGINAL / "postpro_config.cfg").read_text(),
+        project, final_z_for_stock(),
+    )
+    (profile / "config/config.cfg").write_text(main)
+    # Quiet mode on some releases uses the first postprocessor. Supply only
+    # the Cubiko dialect in this disposable profile, not the LinuxCNC default.
+    (profile / "postpro_config/cubiko_grbl.cfg").write_text(post)
+    env = os.environ.copy()
+    for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "QT_QPA_PLATFORM",
+                "QT_QPA_PLATFORM_PLUGIN_PATH", "QT_PLUGIN_PATH",
+                "DBUS_SESSION_BUS_ADDRESS", "PYTHONPATH", "PYTHONHOME"):
+        env.pop(key, None)
+    env.update(HOME=str(home), XDG_CONFIG_HOME=str(config),
+               XDG_CACHE_HOME=str(home / ".cache"),
+               XDG_DATA_HOME=str(home / ".local/share"),
+               XDG_STATE_HOME=str(home / ".local/state"),
+               XDG_RUNTIME_DIR=str(work / "runtime"),
+               QT_QPA_PLATFORM="xcb", LC_ALL="C.UTF-8")
+    return env
+
+
+def run_cam(command: list[str], work: Path, env: dict[str, str], timeout: int) -> str:
+    """Bound the whole xvfb-run process group, including Qt and Xvfb."""
+    with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, errors="replace",
+                          start_new_session=True) as process:
+        try:
+            log, _ = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.communicate()
+            raise RuntimeError(f"DXF2GCODE timed out after {timeout}s") from None
+        if process.returncode:
+            raise RuntimeError(f"DXF2GCODE failed ({process.returncode}):\n{log[-4000:]}")
+        return log
+
+
+def export_review(source: Path, destination: Path, *, timeout: int = 60) -> str:
+    """Export with compensation OFF; never overwrite a file or connect to a machine."""
+    source = source.expanduser().resolve(strict=True)
+    destination = destination.expanduser().absolute()
+    if source.suffix.lower() != ".dxf" or not source.is_file():
+        raise ValueError("Input must be a DXF file")
+    if destination.suffix.lower() != ".nc":
+        raise ValueError("Review output must have an .nc extension")
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(f"Refusing to overwrite {destination}")
+    if not destination.parent.is_dir():
+        raise ValueError("Output directory must already exist")
+    if type(timeout) is not int or not 1 <= timeout <= 300:
+        raise ValueError("Timeout must be an integer from 1 to 300 seconds")
+    for program in ("xvfb-run", "xauth", "Xvfb", "dxf2gcode"):
+        if shutil.which(program) is None:
+            raise RuntimeError(f"Missing {program}; install dxf2gcode xvfb xauth")
+    with tempfile.TemporaryDirectory(prefix="cubiko-batch-") as tmp:
+        work = Path(tmp)
+        env = isolated_profile(work)
+        input_path = work / "project/designs/input.dxf"
+        output_path = work / "project/gcode/review.nc"
+        shutil.copyfile(source, input_path)
+        log = run_cam(["xvfb-run", "-a", "dxf2gcode", "--quiet",
+                       "--export", str(output_path), str(input_path)], work, env, timeout)
+        if not output_path.is_file() or output_path.is_symlink():
+            raise RuntimeError(f"DXF2GCODE produced no regular output file:\n{log[-4000:]}")
+        code = output_path.read_text(encoding="utf-8-sig")
+        lines = {line.strip() for line in code.splitlines()}
+        if POST_HEADER not in lines or FORMAT_HEADER not in lines:
+            raise RuntimeError("Export did not identify the Cubiko GRBL postprocessor")
+        if "(Generated with: DXF2GCODE)" not in lines:
+            raise RuntimeError("Export missing DXF2GCODE provenance")
+        # The user must explicitly validate the actual path; even a valid
+        # untabbed or uncompensated path is not a safe machining program.
+        with destination.open("x", encoding="utf-8") as out:
+            out.write(REVIEW_HEADER + code)
+    return log
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--timeout", type=int, default=60)
+    args = parser.parse_args()
+    try:
+        log = export_review(args.source, args.destination, timeout=args.timeout)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.exit(1, f"Export failed: {exc}\n")
+    if log.strip():
+        print(log.rstrip())
+    print(f"REVIEW ONLY — {args.destination} (automatic compensation OFF; validate before any use)")
+
+
+if __name__ == "__main__":
+    main()
