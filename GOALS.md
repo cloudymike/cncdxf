@@ -26,7 +26,7 @@ process that produces an acceptable result.
   corner rounding from error, and record repeat measurements where
   needed. This is not a machine-position tolerance or a guarantee that
   every detail is machinable. Test 02 is at the boundary for the sides;
-  the diagonal discrepancy and repeatability are still unresolved.
+  the diagonal discrepancy and repeatability are still unresolved. [Heart Test 01](docs/results/heart_75mm_test01_2026-12-30.md) met the target as reported (75.2 × 69.8 mm; width at limit), with all three tabs retained; repeatability and measurement uncertainty are still unquantified.
 - Production: occasional individual designs, not industrial throughput.
   Good edge quality and reasonable material utilization; minor finishing
   is acceptable for crafts. Time spent making the part matters more than
@@ -93,8 +93,7 @@ pieces.
    butterfly, decorative frame and ornament) up to the 75 mm envelope.
    Explicitly review geometry and cutting/retention plans; no example
    is physically validated until actually tested.
-3. Progressively machine representative examples, starting with a simple
-   external contour and then internal openings. The two-tab square test
+3. Progressively machine representative examples: the first [external heart contour](docs/results/heart_75mm_test01_2026-12-30.md) is physically demonstrated; internal openings remain next. The two-tab square test
    can be performed when useful; it is not a prerequisite. Establish
    safe centering and exercise the larger envelope, including the
    height-aware fixture model if its geometry is independently confirmed.

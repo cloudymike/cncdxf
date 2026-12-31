@@ -1,5 +1,10 @@
 # Change log
 
+## Unreleased — first decorative heart trial
+- Record owner-confirmed actual tabbed CAM export, full static checks, air cut (4:12) and machining (4:13); three tabs intact, easy knife removal, no bottom lip, minor fuzz and fairly even acceptable backing grooves.
+- Record 75.2 × 69.8 mm reported measurements, within ±0.2 mm target (width at limit); no NC hash or repeatability claim. Add two machine snapshots and three metadata-stripped photographic evidence copies.
+- Document manual finishing and update demonstrated baseline without changing live settings, CAM, fixture or GRBL configuration.
+
 ## Unreleased — project goals and external design policy
 - Agree decorative crafts, occasional designs, ±0.2 mm accuracy, 75 mm centered envelope target, flexible material/tool selection and predictable workflow before automation.
 - Establish experimental design guidelines and local-only third-party design policy; document downloaded DXF stretch case without distributing geometry.

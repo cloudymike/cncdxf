@@ -1,6 +1,6 @@
 # Cubiko CNC — DXF to plywood cutouts
 
-Baseline proposed tag: `v0.1.0` (historical software baseline; two physical four-tab trials now recorded).
+Baseline proposed tag: `v0.1.0` (historical software baseline; two physical four-tab trials and one decorative heart trial now recorded).
 This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu Cubiko, 100 × 100 mm, nominal 1/16-inch basswood plywood and Universal Gcode Sender (UGS).
 
 ## Start here
@@ -20,6 +20,8 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Calibration design and plan](docs/calibration.md)
 - [First physical square calibration — 2026-12-29](docs/results/square_20mm_test01_2026-12-29.md)
 - [Second physical square calibration — 2026-12-29](docs/results/square_20mm_test02_2026-12-29.md)
+- [First decorative heart trial — 2026-12-30](docs/results/heart_75mm_test01_2026-12-30.md)
+- [Finishing thin plywood cutouts](docs/finishing.md)
 - [Known issues](docs/known_issues.md)
 - [Offline air-cut generation and machine-coordinate screen](docs/aircut.md)
 - [Preflight checklist](tests/preflight_checklist.md) and [results CSV](tests/calibration_results.csv)
@@ -35,7 +37,9 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 **Owner-confirmed repeat trial:** Test 02 air cut and four-tab through-cut completed; bottom lip absent, all four side readings 20.2 mm, two diagonals 28.3 mm, minor fuzz or splintering. Owner considers backing penetration acceptable; depth not measured. See [Test 02 record](docs/results/square_20mm_test02_2026-12-29.md).
 
-**Still experimental:** repeatability, Z-zero accuracy, side/diagonal measurement consistency, dimensional compensation, two-tab retention, exact NC hash and general cutting parameters. Do not extrapolate two four-tab trials to other jobs; complete preflight for each setup.
+**Owner-confirmed decorative trial:** [Heart Test 01](docs/results/heart_75mm_test01_2026-12-30.md) completed a 75 mm centered outer contour, all three angled tabs retained and easily cut with a knife; measured 75.2 × 69.8 mm (both within ±0.2 mm as reported, width at limit). No bottom lip; minor fuzz; fairly even acceptable backing grooves. Actual NC hash and repeatability remain pending.
+
+**Still experimental:** repeatability, Z-zero accuracy, side/diagonal measurement consistency, dimensional compensation, two-tab retention, exact NC hash and general cutting parameters. Do not extrapolate the two square trials or the single heart trial to other jobs; complete preflight for each setup.
 
 ## Repository conventions
 
