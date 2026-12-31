@@ -16,6 +16,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [DXF inspector and preparation tool (experimental)](docs/dxf_preparation.md)
 - [Optional DXF-to-review-package workflow (experimental)](docs/review_workflow.md)
 - [Experimental retention for nested contours](docs/nested_retention.md)
+- [Frame Test 01 — review, air cut, physical test and measurements](docs/frame_test01.md) (pending)
 - [Machine and controller](docs/machine.md)
 - [DXF-to-G-code workflow](docs/workflow.md)
 - [Workholding and coordinate convention](docs/workholding.md)
