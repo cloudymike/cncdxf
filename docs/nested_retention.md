@@ -95,3 +95,6 @@ live configuration, existing tab plan schemas, or defaults are changed.
 
 Initial [recorded native results](results/nested_retention_2026-12-31.md):
 frame passed; ornament was rejected without publication.
+
+Next: [Frame Test 01](frame_test01.md), the operator-controlled physical
+trial procedure with exact-file offline rechecks.
