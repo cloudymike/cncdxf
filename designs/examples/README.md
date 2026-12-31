@@ -131,3 +131,10 @@ No new runtime dependency, generated NC, machine settings or physical
 validation claim is included. The owner-agreed dimensional target is
 ±0.2 mm for applicable finished measurements; this remains to be
 demonstrated for these examples.
+
+## Experimental revisions
+
+- [Heart with three tabs](revisions/01_heart_3tabs.dxf):
+  [design, plan and export procedure](../../docs/heart_three_tabs.md).
+  The owner-reviewed untabbed contour is preserved; actual tabbed CAM
+  export and machining remain pending.
