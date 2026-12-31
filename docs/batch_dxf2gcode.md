@@ -1,8 +1,7 @@
 # Isolated DXF2GCODE batch exports (review only)
 
 This is test infrastructure, not a new machining workflow. The owner has
-physically demonstrated manually compensated square and heart cuts. This
-first batch implementation intentionally **does not enable automatic cutter
+physically demonstrated manually compensated square and heart cuts. The default batch implementation intentionally **does not enable automatic cutter
 compensation**; it cannot replace manual compensation, strict tab-plan
 validation, air cuts and physical preflight. Never send these review exports
 to UGS for cutting. No machine, serial port or live settings are accessed.
@@ -89,6 +88,5 @@ to make the integration job required as well.
 A separate change can compare compensation OFF/ON for disk, square,
 heart, nested frame and ornament, checking inside/outside offsets,
 order, direction and strict retention. Do not loosen the validator to
-accept unexpected paths. The current CLI has intentionally no automatic
-compensation option, and changes no live profile. The native GUI remains
+accept unexpected paths. The [experimental compensation option and paired native test matrix](automatic_compensation_experiment.md) change only disposable profiles, never the live configuration. The native GUI remains
 available for selecting compensation sides, order and unusual designs.
