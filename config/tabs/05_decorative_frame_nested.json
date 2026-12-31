@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "plan_id": "05_decorative_frame-nested-experimental",
+  "source_sha256": "7309883926d9756a34a9a5f94c7b09738bbf96febfc8e53b0ea7ada3f610b0fe",
+  "targets": [
+    {
+      "name": "exterior",
+      "role": "OUTSIDE",
+      "tabs": [
+        {
+          "name": "exterior-west",
+          "box_mm": [
+            9.5,
+            48.18,
+            15.5,
+            51.82
+          ]
+        },
+        {
+          "name": "exterior-east",
+          "box_mm": [
+            84.5,
+            48.18,
+            90.5,
+            51.82
+          ]
+        },
+        {
+          "name": "exterior-south",
+          "box_mm": [
+            48.18,
+            9.5,
+            51.82,
+            15.5
+          ]
+        },
+        {
+          "name": "exterior-north",
+          "box_mm": [
+            48.18,
+            84.5,
+            51.82,
+            90.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-1",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-1-west",
+          "box_mm": [
+            22.5,
+            48.18,
+            28.5,
+            51.82
+          ]
+        },
+        {
+          "name": "interior-1-east",
+          "box_mm": [
+            71.5,
+            48.18,
+            77.5,
+            51.82
+          ]
+        },
+        {
+          "name": "interior-1-south",
+          "box_mm": [
+            48.18,
+            22.5,
+            51.82,
+            28.5
+          ]
+        },
+        {
+          "name": "interior-1-north",
+          "box_mm": [
+            48.18,
+            71.5,
+            51.82,
+            77.5
+          ]
+        }
+      ]
+    }
+  ]
+}

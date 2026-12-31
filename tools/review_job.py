@@ -17,6 +17,7 @@ from machine_travel import load_snapshot
 from prepare_dxf import read_contours, prepare, render
 from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM
 from validate_gcode import Limits, validate, Finding
+from nested_retention import load_plan as load_nested_plan, render_breaks, screen as screen_nested
 
 WARNING = ("REVIEW ONLY — NOT APPROVED FOR MACHINING. No retention tabs; "
            "plan retention of the part and all internal waste before any cut.")
@@ -32,7 +33,7 @@ def write_json(path, value):
 
 def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,100),
                envelope=(75,75), center=False, fit=False,
-               profile=ReviewProfile(), timeout=60):
+               profile=ReviewProfile(), timeout=60, nested_tab_plan=None):
     """Return a structured report; publish only a passing static review package.
 
     The directory must not exist. Invalid or failed exports remain in a
@@ -69,14 +70,26 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
                                 center=center, fit=fit)
         if not prep["after"]["fits_centered_envelope"]:
             raise ValueError("Design outside centered envelope; inspect or explicitly center/fit")
+        plan = None
+        plan_copy = None
+        if nested_tab_plan is not None:
+            if (float(profile.stock_thickness_mm), float(profile.overcut_mm),
+                    profile.tool_diameter_mm, tuple(stock), tuple(envelope)) != (1.9,0.1,1.6,(100,100),(75,75)):
+                raise ValueError("Nested retention requires fixed reference stock/tool/profile")
+            if abs(prep["scale"]-1)>1e-9 or any(abs(v)>1e-9 for v in prep["translation_mm"]):
+                raise ValueError("Nested tab plan cannot be translated or resized")
+            plan_copy=work/"nested_tab_plan.json"
+            shutil.copyfile(nested_tab_plan,plan_copy)
+            plan=load_nested_plan(plan_copy,src)
         prepared = work/"prepared_review.dxf"
-        prepared.write_text(render(ordered), encoding="ascii")
+        prepared.write_text(render_breaks(ordered,plan) if plan else render(ordered), encoding="ascii")
         nc = work/"UNAPPROVED_review.nc"
         log = export_review(prepared, nc, timeout=timeout, automatic_compensation=True,
                             review_profile=profile)
         # The annotation is not a controller interlock.
-        code = ("(UNAPPROVED REVIEW - NO RETENTION TABS - DO NOT MACHINE)\n"
-                + nc.read_text(encoding="utf-8"))
+        annotation=("UNAPPROVED REVIEW - EXPERIMENTAL RETENTION - DO NOT MACHINE"
+                    if plan else "UNAPPROVED REVIEW - NO RETENTION TABS - DO NOT MACHINE")
+        code = f"({annotation})\n" + nc.read_text(encoding="utf-8")
         nc.write_text(code, encoding="utf-8")
         limits = Limits(xmax=stock[0], ymax=stock[1], min_z=float(profile.final_z), fixture=fixture)
         validation = validate(code, limits, machine=machine)
@@ -93,11 +106,19 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
                 expected=(x0-r,y0-r,x1+r,y1+r)
                 if any(abs(a-b)>0.04 for a,b in zip(validation.cutting_xy_bounds,expected)):
                     validation.errors.append(Finding(0,"Compensated cutting bounds differ from nominal exterior by >0.04 mm"))
+        retention = None
+        if plan:
+            retention = screen_nested(code,plan) if validation.passed else {
+                "plan_id":plan.name,"passed":False,"issues":["Static screen failed; retention not evaluated"]}
+            if not retention["passed"]:
+                validation.errors.append(Finding(0,"Nested retention check failed: "+"; ".join(retention["issues"])))
         if validation.machine_screen is not None and not validation.passed:
             validation.machine_screen["passed"] = False
         report = {
             "schema_version":1, "status":"static_screen_passed" if validation.passed else "rejected",
-            "machining_approved":False, "warning":WARNING,
+            "machining_approved":False, "warning":(
+                "REVIEW ONLY — NOT APPROVED FOR MACHINING. Experimental nominal retention only; verify physical strength and waste retention."
+                if plan else WARNING),
             "source":{"name":source.name,"sha256":digest(src)},
             "fixture":{"name":fixture_path.name,"sha256":digest(fixture_copy)},
             "machine_snapshot":None if snapshot_copy is None else {
@@ -108,7 +129,9 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
                    "spindle_rpm":10000},
             "preparation":prep,
             "validation":{**asdict(validation),"passed_static_screen":validation.passed},
-            "checks":{"retention":"not_screened","per_contour_compensation_and_order":"not_screened",
+            "nested_retention":retention,
+            "checks":{"retention":"nominal_screen_passed" if retention and retention["passed"] else ("failed" if plan else "not_screened"),
+                      "per_contour_compensation_and_order":"nominal_screen_passed" if retention and retention["passed"] else ("failed_or_not_run" if plan else "not_screened"),
                       "machine_travel":"supplied_snapshot_only" if machine else "not_screened"},
             "artifacts":{}
         }
@@ -119,6 +142,8 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
         artifacts=[prepared,nc,fixture_copy,log_path]
         if snapshot_copy is not None:
             artifacts.append(snapshot_copy)
+        if plan_copy is not None:
+            artifacts.append(plan_copy)
         report["artifacts"]={p.name:{"sha256":digest(p)} for p in artifacts}
         write_json(work/"review.json",report)
         artifacts.append(work/"review.json")
@@ -146,6 +171,7 @@ def main(argv=None):
     parser.add_argument("--output-dir",required=True,type=Path,help="new review-only package directory")
     parser.add_argument("--fixture",required=True,type=Path,help="measured fixture for actual stock and tool")
     parser.add_argument("--machine-snapshot",type=Path,help="optional offline machine snapshot")
+    parser.add_argument("--nested-tab-plan",type=Path,help="experimental fixed-design retention plan")
     parser.add_argument("--stock",nargs=2,type=float,default=(100,100),metavar=("WIDTH","HEIGHT"))
     parser.add_argument("--envelope",nargs=2,type=float,default=(75,75),metavar=("WIDTH","HEIGHT"))
     parser.add_argument("--center",action="store_true")
@@ -159,7 +185,7 @@ def main(argv=None):
         profile=ReviewProfile(args.stock_thickness_mm,args.overcut_mm,args.tool_diameter_mm)
         report=run_review(args.source,args.output_dir,fixture_path=args.fixture,
                           snapshot_path=args.machine_snapshot,stock=args.stock,envelope=args.envelope,
-                          center=args.center,fit=args.fit,profile=profile,timeout=args.timeout)
+                          center=args.center,fit=args.fit,profile=profile,timeout=args.timeout,nested_tab_plan=args.nested_tab_plan)
     except (OSError,ValueError,RuntimeError,TypeError,ArithmeticError) as exc:
         print(f"REVIEW REJECTED: {exc}",file=sys.stderr)
         return 1
@@ -167,7 +193,7 @@ def main(argv=None):
     if report["status"]!="static_screen_passed":
         print("REVIEW REJECTED — no package published",file=sys.stderr)
         return 1
-    print(WARNING,file=sys.stderr)
+    print(report["warning"],file=sys.stderr)
     return 0
 
 
