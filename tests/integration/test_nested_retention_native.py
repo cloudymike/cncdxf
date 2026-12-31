@@ -42,6 +42,7 @@ class NativeNestedRetention(unittest.TestCase):
             output=Path(tmp)/"review"
             report=run_review(original,output,fixture_path=fixture,nested_tab_plan=plan)
             print("NESTED_TAB_RESULT ornament",report.get("nested_retention"),flush=True)
+            print("NESTED_TAB_STATIC_ERRORS ornament",report["validation"]["errors"],flush=True)
             if report["status"]=="static_screen_passed":
                 self.assertEqual(len(report["nested_retention"]["contours"]),9)
                 self.assertEqual(sum(len(c["tabs"]) for c in report["nested_retention"]["contours"]),20)
