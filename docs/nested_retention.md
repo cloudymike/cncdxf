@@ -92,3 +92,6 @@ air cut, and a separate explicit decision to machine. Never free an
 internal slug without adequate retention. Arc-based cuts and smaller
 holes may need a different retention or waste-clearing strategy. No
 live configuration, existing tab plan schemas, or defaults are changed.
+
+Initial [recorded native results](results/nested_retention_2026-12-31.md):
+frame passed; ornament was rejected without publication.
