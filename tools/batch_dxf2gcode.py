@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import argparse
 import os
+import math
+import re
+from dataclasses import dataclass
 from pathlib import Path
 import shutil
 import signal
@@ -11,7 +14,7 @@ import subprocess
 import tempfile
 
 from configure_cubiko_2024 import prepare, replace
-from stock_profile import final_z_for_stock
+from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINAL = ROOT / "config/dxf2gcode/original"
@@ -20,7 +23,26 @@ FORMAT_HEADER = "(Output format description: G-CODE for Cubiko GRBL)"
 REVIEW_HEADER = "(BATCH REVIEW ONLY - NOT APPROVED FOR MACHINING)\n"
 
 
-def isolated_profile(work: Path, *, automatic_compensation: bool = False) -> dict[str, str]:
+@dataclass(frozen=True)
+class ReviewProfile:
+    stock_thickness_mm: str = DEFAULT_THICKNESS_MM
+    overcut_mm: str = DEFAULT_OVERCUT_MM
+    tool_diameter_mm: float = 1.6
+
+    def __post_init__(self):
+        final_z_for_stock(self.stock_thickness_mm, self.overcut_mm)
+        if (isinstance(self.tool_diameter_mm, bool) or
+                not math.isfinite(self.tool_diameter_mm) or
+                not 0.8 <= self.tool_diameter_mm <= 3.0):
+            raise ValueError("Review tool diameter must be 0.8–3.0 mm")
+
+    @property
+    def final_z(self):
+        return final_z_for_stock(self.stock_thickness_mm, self.overcut_mm)
+
+
+def isolated_profile(work: Path, *, automatic_compensation: bool = False,
+                     review_profile: ReviewProfile = ReviewProfile()) -> dict[str, str]:
     """Use the same version-checked preparation as the installer, without applying it."""
     if type(automatic_compensation) is not bool:
         raise ValueError("Automatic compensation must be boolean")
@@ -37,8 +59,14 @@ def isolated_profile(work: Path, *, automatic_compensation: bool = False) -> dic
     main, post = prepare(
         (ORIGINAL / "config.cfg").read_text(),
         (ORIGINAL / "postpro_config.cfg").read_text(),
-        project, final_z_for_stock(),
+        project, review_profile.final_z,
     )
+    # Only the default tool (tool 1) is used for neutral-layer review DXFs.
+    # Do not globally replace other table entries or touch the live profile.
+    main, count = re.subn(r"(?m)^(    \[\[1\]\]\n        diameter = )[^\n]+$",
+                          lambda m: m[1] + str(review_profile.tool_diameter_mm), main)
+    if count != 1:
+        raise ValueError("Default tool diameter entry not found")
     if automatic_compensation:
         main = replace(main, "automatic_cutter_compensation", "True")
     (profile / "config/config.cfg").write_text(main)
@@ -79,7 +107,8 @@ def run_cam(command: list[str], work: Path, env: dict[str, str], timeout: int) -
 
 
 def export_review(source: Path, destination: Path, *, timeout: int = 60,
-                  automatic_compensation: bool = False) -> str:
+                  automatic_compensation: bool = False,
+                  review_profile: ReviewProfile = ReviewProfile()) -> str:
     """Export a review path; experimental compensation is explicit and defaults OFF."""
     source = source.expanduser().resolve(strict=True)
     destination = destination.expanduser().absolute()
@@ -98,7 +127,8 @@ def export_review(source: Path, destination: Path, *, timeout: int = 60,
             raise RuntimeError(f"Missing {program}; install dxf2gcode xvfb xauth")
     with tempfile.TemporaryDirectory(prefix="cubiko-batch-") as tmp:
         work = Path(tmp)
-        env = isolated_profile(work, automatic_compensation=automatic_compensation)
+        env = isolated_profile(work, automatic_compensation=automatic_compensation,
+                               review_profile=review_profile)
         input_path = work / "project/designs/input.dxf"
         output_path = work / "project/gcode/review.nc"
         shutil.copyfile(source, input_path)

@@ -43,3 +43,6 @@ Thumbs.db
 !/gcode/validated/**/*.nc
 !/gcode/validated/**/*.ngc
 !/gcode/validated/**/*.gcode
+
+# Local experimental review packages (including unapproved NC)
+/projects/reviews/

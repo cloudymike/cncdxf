@@ -90,3 +90,9 @@ heart, nested frame and ornament, checking inside/outside offsets,
 order, direction and strict retention. Do not loosen the validator to
 accept unexpected paths. The [experimental compensation option and paired native test matrix](automatic_compensation_experiment.md) change only disposable profiles, never the live configuration. The native GUI remains
 available for selecting compensation sides, order and unusual designs.
+
+## Optional combined review workflow
+
+See [review workflow](review_workflow.md) for the new optional orchestration
+command. Its explicit stock-depth and tool-diameter parameters affect only
+the disposable profile, not the baseline standalone CLI or live settings.
