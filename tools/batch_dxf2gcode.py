@@ -10,7 +10,7 @@ import signal
 import subprocess
 import tempfile
 
-from configure_cubiko_2024 import prepare
+from configure_cubiko_2024 import prepare, replace
 from stock_profile import final_z_for_stock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,8 +20,10 @@ FORMAT_HEADER = "(Output format description: G-CODE for Cubiko GRBL)"
 REVIEW_HEADER = "(BATCH REVIEW ONLY - NOT APPROVED FOR MACHINING)\n"
 
 
-def isolated_profile(work: Path) -> dict[str, str]:
+def isolated_profile(work: Path, *, automatic_compensation: bool = False) -> dict[str, str]:
     """Use the same version-checked preparation as the installer, without applying it."""
+    if type(automatic_compensation) is not bool:
+        raise ValueError("Automatic compensation must be boolean")
     home = work / "home"
     config = home / ".config"
     profile = config / "dxf2gcode"
@@ -37,6 +39,8 @@ def isolated_profile(work: Path) -> dict[str, str]:
         (ORIGINAL / "postpro_config.cfg").read_text(),
         project, final_z_for_stock(),
     )
+    if automatic_compensation:
+        main = replace(main, "automatic_cutter_compensation", "True")
     (profile / "config/config.cfg").write_text(main)
     # Quiet mode on some releases uses the first postprocessor. Supply only
     # the Cubiko dialect in this disposable profile, not the LinuxCNC default.
@@ -74,8 +78,9 @@ def run_cam(command: list[str], work: Path, env: dict[str, str], timeout: int) -
         return log
 
 
-def export_review(source: Path, destination: Path, *, timeout: int = 60) -> str:
-    """Export with compensation OFF; never overwrite a file or connect to a machine."""
+def export_review(source: Path, destination: Path, *, timeout: int = 60,
+                  automatic_compensation: bool = False) -> str:
+    """Export a review path; experimental compensation is explicit and defaults OFF."""
     source = source.expanduser().resolve(strict=True)
     destination = destination.expanduser().absolute()
     if source.suffix.lower() != ".dxf" or not source.is_file():
@@ -93,7 +98,7 @@ def export_review(source: Path, destination: Path, *, timeout: int = 60) -> str:
             raise RuntimeError(f"Missing {program}; install dxf2gcode xvfb xauth")
     with tempfile.TemporaryDirectory(prefix="cubiko-batch-") as tmp:
         work = Path(tmp)
-        env = isolated_profile(work)
+        env = isolated_profile(work, automatic_compensation=automatic_compensation)
         input_path = work / "project/designs/input.dxf"
         output_path = work / "project/gcode/review.nc"
         shutil.copyfile(source, input_path)
@@ -110,7 +115,8 @@ def export_review(source: Path, destination: Path, *, timeout: int = 60) -> str:
         # The user must explicitly validate the actual path; even a valid
         # untabbed or uncompensated path is not a safe machining program.
         with destination.open("x", encoding="utf-8") as out:
-            out.write(REVIEW_HEADER + code)
+            mode = "ON" if automatic_compensation else "OFF"
+            out.write(REVIEW_HEADER + f"(EXPERIMENT: AUTOMATIC COMPENSATION {mode})\n" + code)
     return log
 
 
@@ -119,14 +125,18 @@ def main() -> None:
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--timeout", type=int, default=60)
+    parser.add_argument("--experimental-auto-compensation", action="store_true",
+                        help="enable automatic compensation only in the disposable review profile")
     args = parser.parse_args()
     try:
-        log = export_review(args.source, args.destination, timeout=args.timeout)
+        log = export_review(args.source, args.destination, timeout=args.timeout,
+                            automatic_compensation=args.experimental_auto_compensation)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f"Export failed: {exc}\n")
     if log.strip():
         print(log.rstrip())
-    print(f"REVIEW ONLY — {args.destination} (automatic compensation OFF; validate before any use)")
+    mode = "ON (experimental)" if args.experimental_auto_compensation else "OFF"
+    print(f"REVIEW ONLY — {args.destination} (automatic compensation {mode}; not machining approval)")
 
 
 if __name__ == "__main__":
