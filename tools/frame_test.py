@@ -65,6 +65,9 @@ def check(package, fixture_path, snapshot_path, phase):
     if (float(profile["stock_thickness_mm"]), profile["tool_diameter_mm"]) != (1.9, 1.6):
         raise ValueError("Expected reference nested stock/tool profile")
     depths = depths_for_overcut(profile["overcut_mm"])
+    selected_plan = load_plan(plan, source)
+    if selected_plan.tab_thickness_mm != 0.5 and depths[-1] != -2.1:
+        raise ValueError("Experimental thicker tabs require 0.2 mm overcut")
     final_z = depths[-1]
     if cam["final_z_mm"] != final_z or cam["stepdown_mm"] != 0.5 or cam["retract_mm"] != 12:
         raise ValueError("Unexpected reviewed depth/retract profile")
@@ -76,7 +79,7 @@ def check(package, fixture_path, snapshot_path, phase):
     snapshot_bytes = snapshot_path.read_bytes()
     code = artifacts[NC].decode("utf-8")
     limits = Limits(fixture=fixture, min_z=final_z)
-    retention = screen(code, load_plan(plan, source), overcut_mm=profile["overcut_mm"])
+    retention = screen(code, selected_plan, overcut_mm=profile["overcut_mm"])
     if not retention["passed"]:
         raise ValueError("Nested retention failed: " + "; ".join(retention["issues"]))
     original = validate(code, limits, machine=snapshot)

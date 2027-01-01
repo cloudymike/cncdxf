@@ -27,11 +27,12 @@ def depths_for_overcut(overcut_mm):
 
 STOCK=1.9
 DIAMETER=1.6
-TAB_Z=-1.4
+DEFAULT_THICKNESS=0.5
+TAB_Z=-1.4  # Legacy/default constant retained for existing callers.
 MIN_WIDTH=2.0
 XY_TOL=0.006
 GEOM_TOL=0.04
-BREAK_LAYER="BREAKS! Md!-1.4 FeedZ!40 FeedXY!250"
+BREAK_LAYER="BREAKS! Md!-1.4 FeedZ!40 FeedXY!250"  # Legacy/default layer.
 Z_TOL=1e-7
 
 
@@ -54,12 +55,25 @@ class Target:
 class Plan:
     name: str
     targets: tuple
+    tab_thickness_mm: float = DEFAULT_THICKNESS
+
+    @property
+    def tab_z(self):
+        return round(self.tab_thickness_mm - STOCK, 3)
+
+    @property
+    def break_layer(self):
+        return f"BREAKS! Md!{self.tab_z:g} FeedZ!40 FeedXY!250"
 
 
 def load_plan(path, source):
     raw=json.loads(Path(path).read_text(encoding="utf-8"))
-    if set(raw)!={"schema_version","plan_id","source_sha256","targets"} or raw["schema_version"]!=1:
+    required={"schema_version","plan_id","source_sha256","targets"}
+    if not isinstance(raw,dict) or set(raw) not in (required, required|{"tab_thickness_mm"}) or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
         raise ValueError("Unsupported nested retention plan")
+    thickness=raw.get("tab_thickness_mm", DEFAULT_THICKNESS)
+    if type(thickness) not in (int,float) or thickness not in (0.5,0.7):
+        raise ValueError("Nested tab thickness must be 0.5 or experimental 0.7 mm")
     if hashlib.sha256(Path(source).read_bytes()).hexdigest()!=raw["source_sha256"]:
         raise ValueError("Nested plan requires exact original DXF bytes")
     contours=read_contours(Path(source))
@@ -95,7 +109,7 @@ def load_plan(path, source):
         targets.append(Target(row["name"],c.layer,target,poly,tuple(tabs)))
     if sum(t.role=="OUTSIDE" for t in targets)!=1:
         raise ValueError("Exactly one exterior required")
-    return Plan(raw["plan_id"],tuple(targets))
+    return Plan(raw["plan_id"],tuple(targets),float(thickness))
 
 
 def render_breaks(contours, plan):
@@ -106,12 +120,12 @@ def render_breaks(contours, plan):
     tags[i+1]=(70,"2")
     end=tags.index((0,"ENDTAB"),i)
     tags[end:end]=[(0,"LAYER"),(100,"AcDbSymbolTableRecord"),(100,"AcDbLayerTableRecord"),
-                   (2,BREAK_LAYER),(70,0),(62,3),(6,"CONTINUOUS")]
+                   (2,plan.break_layer),(70,0),(62,3),(6,"CONTINUOUS")]
     end=tags.index((0,"ENDSEC"),tags.index((2,"ENTITIES")))
     for target in plan.targets:
         for tab in target.tabs:
             x0,y0,x1,y1=tab.box
-            entity=[(0,"LWPOLYLINE"),(100,"AcDbEntity"),(8,BREAK_LAYER),
+            entity=[(0,"LWPOLYLINE"),(100,"AcDbEntity"),(8,plan.break_layer),
                     (100,"AcDbPolyline"),(90,4),(70,1)]
             for x,y in ((x0,y0),(x1,y0),(x1,y1),(x0,y1)):
                 entity.extend([(10,x),(20,y)])
@@ -195,7 +209,7 @@ def loop_bounds(loop):
     return min(xs),min(ys),max(xs),max(ys)
 
 
-def check_pass(loop,target,depth):
+def check_pass(loop,target,depth,tab_z=TAB_Z):
     if abs(min(z for _,z in loop)-depth)>Z_TOL:
         raise ValueError(f"{target.name}: missing requested full-depth pass")
     if any(abs(a-b)>GEOM_TOL for a,b in zip(loop_bounds(loop),target.box)):
@@ -212,11 +226,11 @@ def check_pass(loop,target,depth):
     if any(min(distance(p,a,b) for a,b in path_edges)>DIAMETER/2+GEOM_TOL for p in target.polygon):
         raise ValueError(f"{target.name}: incomplete contour coverage")
     hits={tab.name:[] for tab in target.tabs}
-    deep=depth<TAB_Z
+    deep=depth<tab_z
     for points,z in loop:
-        if abs(z-depth)>Z_TOL and not (deep and abs(z-TAB_Z)<=Z_TOL):
+        if abs(z-depth)>Z_TOL and not (deep and abs(z-tab_z)<=Z_TOL):
             raise ValueError(f"{target.name}: unexpected planar cut Z")
-        raised=deep and abs(z-TAB_Z)<=Z_TOL
+        raised=deep and abs(z-tab_z)<=Z_TOL
         matches=[tab for tab in target.tabs if all(in_box(p,tab.box,XY_TOL) for p in points)]
         if raised:
             if len(matches)!=1:
@@ -260,16 +274,16 @@ def screen(code, plan, *, overcut_mm="0.1"):
             if len(loops)!=len(depths):
                 raise ValueError(f"{target.name}: wrong pass count")
             for p,z in vertical:
-                if z<TAB_Z-Z_TOL and any(in_box(p,tab.box,-XY_TOL) for tab in target.tabs):
+                if z<plan.tab_z-Z_TOL and any(in_box(p,tab.box,-XY_TOL) for tab in target.tabs):
                     raise ValueError(f"{target.name}: vertical cut breaches tab")
             widths={tab.name:[] for tab in target.tabs}
             for loop,depth in zip(loops,depths):
-                for name,width in check_pass(loop,target,depth).items():
+                for name,width in check_pass(loop,target,depth,plan.tab_z).items():
                     widths[name].append(width)
             report["contours"].append({"name":target.name,"role":target.role,"passes":len(loops),
                 "tabs":[{"name":name,"deep_traverses":len(values),
                          "min_nominal_width_mm":min(values),
-                         "nominal_thickness_mm":round(STOCK+TAB_Z,3)}
+                         "nominal_thickness_mm":plan.tab_thickness_mm}
                         for name,values in widths.items()]})
         report["passed"]=True
     except (ValueError,ArithmeticError) as exc:
