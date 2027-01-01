@@ -15,9 +15,9 @@ from test_validate_gcode import GOOD
 
 class StockProfileTests(unittest.TestCase):
     def test_current_default(self):
-        self.assertEqual(final_z_for_stock(), Decimal("-2.0"))
-        self.assertEqual(depth_text(final_z_for_stock()), "-2.0")
-        self.assertEqual(Limits().min_z, -2.0)
+        self.assertEqual(final_z_for_stock(), Decimal("-2.1"))
+        self.assertEqual(depth_text(final_z_for_stock()), "-2.1")
+        self.assertEqual(Limits().min_z, -2.1)
 
     def test_custom_depth_and_export_precision(self):
         self.assertEqual(final_z_for_stock("2.2", "0.05"), Decimal("-2.25"))
@@ -32,9 +32,9 @@ class StockProfileTests(unittest.TestCase):
                 final_z_for_stock(t, o)
 
     def test_new_default_depth_boundary(self):
-        code = GOOD.replace("G1 Z-.5", "G1 Z-2")
+        code = GOOD.replace("G1 Z-.5", "G1 Z-2.1")
         self.assertTrue(validate(code).passed)
-        self.assertFalse(validate(code.replace("Z-2", "Z-2.001")).passed)
+        self.assertFalse(validate(code.replace("Z-2.1", "Z-2.101")).passed)
         self.assertFalse(validate(code, Limits(min_z=-1.7)).passed)
 
     def test_cli_depth_overrides(self):

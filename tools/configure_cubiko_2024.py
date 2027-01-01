@@ -62,7 +62,7 @@ def run():
     parser.add_argument("--stock-thickness-mm", default=DEFAULT_THICKNESS_MM,
                         help="measured stock thickness (default 1.9 mm)")
     parser.add_argument("--overcut-mm", default=DEFAULT_OVERCUT_MM,
-                        help="proposed penetration into suitable backing (default 0.1 mm)")
+                        help="proposed penetration into suitable backing (default 0.2 mm)")
     parser.add_argument("--layer-separator", choices=("!", ":"), default="!",
                         help="DXF layer parameter separator (default !; : for legacy drawings)")
     parser.add_argument("--apply", action="store_true", help="actually install; close DXF2GCODE first")

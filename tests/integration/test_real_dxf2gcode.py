@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from batch_dxf2gcode import export_review
+from batch_dxf2gcode import export_review, ReviewProfile
 from fixture_geometry import load_fixture
 from validate_gcode import Limits, parse_line, validate
 
@@ -15,7 +15,7 @@ class RealDxf2gcodeTests(unittest.TestCase):
     def export(self, relative):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "review.nc"
-            log = export_review(ROOT / relative, output)
+            log = export_review(ROOT / relative, output, review_profile=ReviewProfile("1.9","0.1",1.6))
             print(log)
             code = output.read_text()
         report = validate(code, Limits(fixture=load_fixture(

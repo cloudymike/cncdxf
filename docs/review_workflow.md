@@ -59,7 +59,7 @@ python3 tools/review_job.py designs/examples/05_decorative_frame.dxf \
 | Centered envelope | 75 × 75 mm | Design bounds; not fixture clearance |
 | Center / fit | off / off | Explicit translation / shrink-only, preserving proportions |
 | Stock thickness | 1.9 mm | Stock profile calculation |
-| Overcut | 0.1 mm | Provisional backing penetration |
+| Overcut | 0.2 mm | Owner-selected default backing penetration; verify actual setup |
 | Tool diameter | 1.6 mm | Tool 1 in disposable profile; must match measured fixture |
 | XY / Z feed | 250 / 40 mm/min | Existing experimental baseline, not auto-optimized |
 | Spindle / step-down / retract | 10000 RPM / 0.5 mm / +12 mm | Existing baseline |
@@ -116,6 +116,4 @@ per-contour retention and geometry screen. With no plan the original
 untabbed behavior remains unchanged. See [nested retention](nested_retention.md)
 for limitations and reproduction; all packages remain unapproved.
 
-An explicit 0.2 mm overcut experiment is available only for the exact
-reference frame and plan; see [Frame Test 02](frame_test02.md). Other
-profiles and the default 0.1 mm nested profile remain unchanged.
+The 0.2 mm default nested profile is restricted to the exact reference frame and plan; other supported legacy nested candidates require explicit 0.1 mm. See [Frame Test 02](frame_test02.md) and [material profiles](material_profiles.md).

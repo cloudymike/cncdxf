@@ -1,10 +1,8 @@
-# Frame Test 02 — explicit 0.2 mm overcut experiment (pending)
+# Frame Test 02 — explicit 0.2 mm overcut experiment (historical procedure)
 
 The owner reported Frame Test 01 dimensions within ±0.2 mm and eight
 intact tabs, but portions did not cut through. The three-layer stack
-may be uneven; the cause is not established. This trial varies only the
-overcut allowance in the fixed-reference frame profile, not the default
-or live CAM settings. First check flatness, clean interfaces, measure
+may be uneven; the cause is not established. This trial originally varied the overcut allowance in the fixed-reference frame profile, without changing live CAM settings. The owner also improved flatness before the trial. First check flatness, clean interfaces, measure
 the actual stock/backing and re-establish top Z-zero. A larger depth is
 not a substitute for secure flat stock and adequate backing.
 
@@ -21,9 +19,7 @@ python3 tools/review_job.py designs/examples/05_decorative_frame.dxf \
 ```
 
 Use only the exact reference frame plan, 100 mm stock, 1.9 mm cutting
-stock and 1.6 mm tool; no scaling, moving or arbitrary overcut. The
-default 0.1 mm, previous review packages and ornament restrictions
-remain unchanged. The isolated native CAM exporter owns the toolpath;
+stock and 1.6 mm tool; no scaling, moving or arbitrary overcut. Previous review packages and ornament restrictions remain unchanged. The owner later selected 0.2 mm as the new-job default; this historical procedure keeps the explicit value. The isolated native CAM exporter owns the toolpath;
 no manual G-code modification.
 
 | Parameter | Test 01 | Test 02 proposal |
@@ -72,5 +68,4 @@ physical experiment. No live config or controller changes. Stop on
 uncertainty or abnormal motion. After safe stop record all eight
 bridges, through-cut, backing, dimensions, time and observations.
 Success requires full through-cut away from tabs, acceptable backing,
-intact tabs and dimensions within ±0.2 mm. No general default change
-until physical evidence and repeatability warrant it.
+intact tabs and dimensions within ±0.2 mm. After the successful physical trial, the owner selected 0.2 mm for future backed basswood jobs; this remains subject to per-job checks and is not a universal approval.

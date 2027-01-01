@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/"tools"), str(ROOT/"tests")]
-from batch_dxf2gcode import export_review
+from batch_dxf2gcode import export_review, ReviewProfile
 from compensation_geometry import RADIUS, evaluate, reference
 from fixture_geometry import load_fixture
 from retention_tabs import load_plan
@@ -108,7 +108,7 @@ def main():
                 output = work/f"{name}-{on}.nc"
                 row = {"case":name,"automatic_compensation":on}
                 try:
-                    export_review(source,output,automatic_compensation=on)
+                    export_review(source,output,automatic_compensation=on,review_profile=ReviewProfile("1.9","0.1",1.6))
                     row.update(findings(output.read_text(),source,plan,on,limits))
                 except (OSError,RuntimeError,ValueError) as exc:
                     row["execution_error"] = str(exc)

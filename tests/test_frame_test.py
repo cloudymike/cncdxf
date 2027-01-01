@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from test_nested_retention import SOURCE, PLAN, FIXTURE, synthetic
-from review_job import run_review
+from review_job import run_review, ReviewProfile
 from frame_test import check, AIR, NC
 
 
@@ -20,7 +20,7 @@ class FramePreflightTests(unittest.TestCase):
             dst.write_text(synthetic())
             return "synthetic"
         with patch("review_job.export_review", side_effect=fake_cam):
-            result = run_review(SOURCE, self.package, fixture_path=FIXTURE, nested_tab_plan=PLAN)
+            result = run_review(SOURCE, self.package, fixture_path=FIXTURE, nested_tab_plan=PLAN, profile=ReviewProfile("1.9","0.1",1.6))
         self.assertEqual(result["status"], "static_screen_passed", result)
         self.start = self.snapshot("start", [76, 55, -14])
         self.end = self.snapshot("end", [26, 5, -11])

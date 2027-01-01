@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import math
 import re
@@ -36,9 +37,35 @@ class ReviewProfile:
                 not 0.8 <= self.tool_diameter_mm <= 3.0):
             raise ValueError("Review tool diameter must be 0.8–3.0 mm")
 
+    @classmethod
+    def from_file(cls, path):
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        required = {"schema_version", "stock_thickness_mm", "overcut_mm", "tool_diameter_mm"}
+        if not isinstance(data, dict) or set(data) != required or type(data["schema_version"]) is not int or data["schema_version"] != 1:
+            raise ValueError("Expected schema-1 profile with stock thickness, overcut and tool diameter")
+        if not all(type(data[key]) in (str, int, float) for key in required - {"schema_version"}):
+            raise ValueError("Profile dimensions must be decimal strings or numbers")
+        return cls(str(data["stock_thickness_mm"]), str(data["overcut_mm"]), float(data["tool_diameter_mm"]))
+
     @property
     def final_z(self):
         return final_z_for_stock(self.stock_thickness_mm, self.overcut_mm)
+
+
+def add_profile_arguments(parser):
+    parser.add_argument("--profile", type=Path, help="schema-1 material/tool profile JSON")
+    parser.add_argument("--stock-thickness-mm")
+    parser.add_argument("--overcut-mm")
+    parser.add_argument("--tool-diameter-mm", type=float)
+
+
+def selected_profile(args):
+    base = ReviewProfile.from_file(args.profile) if args.profile else ReviewProfile()
+    return ReviewProfile(
+        base.stock_thickness_mm if args.stock_thickness_mm is None else args.stock_thickness_mm,
+        base.overcut_mm if args.overcut_mm is None else args.overcut_mm,
+        base.tool_diameter_mm if args.tool_diameter_mm is None else args.tool_diameter_mm,
+    )
 
 
 def isolated_profile(work: Path, *, automatic_compensation: bool = False,
@@ -157,10 +184,12 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--experimental-auto-compensation", action="store_true",
                         help="enable automatic compensation only in the disposable review profile")
+    add_profile_arguments(parser)
     args = parser.parse_args()
     try:
         log = export_review(args.source, args.destination, timeout=args.timeout,
-                            automatic_compensation=args.experimental_auto_compensation)
+                            automatic_compensation=args.experimental_auto_compensation,
+                            review_profile=selected_profile(args))
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f"Export failed: {exc}\n")
     if log.strip():

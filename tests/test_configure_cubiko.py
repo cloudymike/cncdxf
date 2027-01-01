@@ -73,7 +73,7 @@ class TestInstaller(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertIn("axis3_retract = 12.0",main.read_text())
             self.assertIn("id_float_separator = !",main.read_text())
-            self.assertIn("axis3_mill_depth = -2.0",main.read_text())
+            self.assertIn("axis3_mill_depth = -2.1",main.read_text())
             self.assertIn(str(project/"designs"),main.read_text())
             self.assertEqual(post.read_text(),POST)
             self.assertIn("repeat_drill_move = True",custom.read_text())
