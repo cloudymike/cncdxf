@@ -44,28 +44,23 @@ See [local guide](local_development.md).
 - UGS snapshot capture is currently manual; keep machine control, zeroing,
   and physical preflight with owner. No validated NC has been promoted
   to validated storage.
+- [PR #44](results/circular_pocket_2027-01-01.md) demonstrated layered
+  center-out clearing in disposable native exports. Keep the single-layer
+  control and five-ring 8 mm variant rejected. Six rings at 8 mm passed
+  the proposed 0.64 mm maximum step. Retain native spindle cycling.
+- [PR #45 calibration coupon](pocket_calibration.md) combines six
+  original openings from 3.2 to 12 mm in a 40 mm square. The disposable
+  export cleared 155 rings before the four-tab exterior. All 157 XY
+  relocations were at Z +12 mm. Ordinary preparation still rejects the
+  3.2 mm circle. No pocket air/cut support or physical trial.
 
-## Next work (separate PRs; numbers are planned, not reserved)
+## Next work (separate PRs)
 
-1. **#44 — experimental circular pocket milling.** The [study](results/circular_pocket_2027-01-01.md)
-   compares eight opening sizes with one 1.6 mm tool. A single native
-   layer cuts each ring through all depths and remains rejected. Separate
-   depth layers demonstrated center-out clearing before a four-tab square
-   in disposable exports. The 8 mm five-ring case exceeded the proposed
-   40% step (0.64 mm) after rounding. Six rings passed the same check.
-   Up to 8 mm is the initial study range, with larger comparisons through
-   12 mm. A four-opening export cleared all 120 rings before the retained
-   exterior. All 122 XY positioning moves were at Z +12 mm. Retain native
-   spindle cycling. Verify entry capability and observe cutting quality
-   during calibration. Recheck order, clearance and retention per export.
-   No production defaults, automatic selection or machining approval.
-2. **#45 — pocket calibration design and procedure.** Compare several
-   original circular openings (3.2–12 mm pocket candidates, 10/12 mm
-   strategy comparisons and larger retained contour only if feasible).
-   Review fixture, spacing, tool, slug retention and applicable
-   validation before any physical trials. Record dimensions, edge quality,
-   time and cleanup effort; no invented measurements.
-3. Then prioritize more decorative designs, ornament and local external
+1. Before any pocket trial, establish review and preflight for the exact
+   job and air copy, confirm repeated entry capability and recheck
+   clearance and retention. Use the coupon procedure to record dimensions,
+   edge quality, time and cleanup. No automatic strategy or default change.
+2. Then prioritize more decorative designs, ornament and local external
    DXF stretch goal per [license policy](../designs/external/README.md).
    Minimize tooling changes, avoid unnecessary automation, keep profiles
    configurable. Debugging/simplifying controller snapshot capture is
