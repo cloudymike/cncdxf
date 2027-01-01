@@ -8,6 +8,7 @@ from unittest.mock import patch
 from run_compensation_experiment import ROOT
 from batch_dxf2gcode import ReviewProfile, export_review
 from fixture_geometry import load_fixture
+from prepare_dxf import read_contours
 import nested_retention as nr
 from validate_gcode import Limits, parse_line, validate
 
@@ -120,6 +121,19 @@ class PocketOrder(unittest.TestCase):
     def test_multiple_openings(self):
         self.check_layered([((41, 41), 3.2, 2), ((59, 41), 8, 6),
                             ((59, 59), 10, 7), ((41, 59), 12, 9)])
+
+    def test_calibration_coupon(self):
+        # The temporary drawing replaces the nominal circles with centerlines.
+        *holes, outline = read_contours(ROOT / "designs/calibration/pocket_40mm_v1.dxf")
+        self.assertEqual(outline.data, tuple((x, y, 0) for x, y in OUTER.polygon))
+        counts = {3.2: 2, 4.8: 3, 6.4: 4, 8: 6, 10: 7, 12: 9}
+        cases = []
+        for hole in holes:
+            self.assertEqual(hole.kind, "CIRCLE")
+            x, y, radius = hole.data
+            cases.append(((x, y), 2 * radius, counts[2 * radius]))
+        self.assertCountEqual([d for _, d, _ in cases], counts.keys())
+        self.check_layered(cases)
 
     def check_transfers(self, code, groups):
         """Require every noncutting XY relocation at full retract."""

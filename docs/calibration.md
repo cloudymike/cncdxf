@@ -38,3 +38,10 @@ fixture/travel validation, preflight and physical tests. Start with the
 heart; internal openings and larger near-corner paths are separate steps.
 
 The [first three-tab heart trial](results/heart_75mm_test01_2026-12-30.md) now demonstrates the large centered outside contour, actual angled BREAKS regions and retention screen, 75.2 × 69.8 mm measured, and three tabs retained. Internal openings remain untested; use a separate reviewed job.
+
+## Circular pockets
+
+The [six-opening coupon and procedure](pocket_calibration.md) compare
+3.2–12 mm openings using layered pocket clearing in a disposable export.
+Ordinary preparation rejects the smallest radius. Physical trials remain
+blocked pending job-specific review and preflight support.

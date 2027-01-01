@@ -1,0 +1,184 @@
+  0
+SECTION
+  2
+HEADER
+  9
+$ACADVER
+  1
+AC1015
+  9
+$INSUNITS
+ 70
+4
+  9
+$MEASUREMENT
+ 70
+1
+  0
+ENDSEC
+  0
+SECTION
+  2
+TABLES
+  0
+TABLE
+  2
+LAYER
+ 70
+1
+  0
+LAYER
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+0
+ 70
+0
+ 62
+7
+  6
+CONTINUOUS
+  0
+ENDTAB
+  0
+ENDSEC
+  0
+SECTION
+  2
+BLOCKS
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+CIRCLE
+100
+AcDbEntity
+  8
+0
+100
+AcDbCircle
+ 10
+37
+ 20
+41
+ 30
+0
+ 40
+1.6
+  0
+CIRCLE
+100
+AcDbEntity
+  8
+0
+100
+AcDbCircle
+ 10
+50
+ 20
+41
+ 30
+0
+ 40
+5.0
+  0
+CIRCLE
+100
+AcDbEntity
+  8
+0
+100
+AcDbCircle
+ 10
+63
+ 20
+41
+ 30
+0
+ 40
+4.0
+  0
+CIRCLE
+100
+AcDbEntity
+  8
+0
+100
+AcDbCircle
+ 10
+63
+ 20
+59
+ 30
+0
+ 40
+2.4
+  0
+CIRCLE
+100
+AcDbEntity
+  8
+0
+100
+AcDbCircle
+ 10
+50
+ 20
+59
+ 30
+0
+ 40
+6.0
+  0
+CIRCLE
+100
+AcDbEntity
+  8
+0
+100
+AcDbCircle
+ 10
+37
+ 20
+59
+ 30
+0
+ 40
+3.2
+  0
+LWPOLYLINE
+100
+AcDbEntity
+  8
+0
+100
+AcDbPolyline
+ 90
+4
+ 70
+1
+ 10
+30
+ 20
+30
+ 10
+70
+ 20
+30
+ 10
+70
+ 20
+70
+ 10
+30
+ 20
+70
+  0
+ENDSEC
+  0
+EOF
