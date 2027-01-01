@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [master]
   push:
-    branches: [master, experiment/circular-retention-diagnostics]
+    branches: [master]
   workflow_dispatch:
 
 permissions:

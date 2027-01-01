@@ -36,10 +36,10 @@ See [local guide](local_development.md).
   1.6 mm cutter, 0.5 mm stepdown, 250/40 mm/min, 10000 RPM, +12 mm
   retract; see [material profiles](material_profiles.md).
   These are job-specific settings, not approved for other tools/materials.
-- Native ordinary compensated circular openings passed geometry/order;
-  nested flower and butterfly rejected at compensated bounds. Earlier
-  tests use different overcuts; the cause is not established.
-  See [decorative trial evidence](decorative_trials.md#next-experiment-circular-openings-offline).
+- [Controlled circular-retention diagnosis](results/circular_retention_2027-01-01.md)
+  reproduced the flower and butterfly failures with both overcuts. Native
+  BREAKS replaces arc intervals with straight chords even on shallow passes.
+  Untabbed controls passed geometry and order. Keep the candidates rejected.
   No checker relaxation or machining of rejected or untabbed loose waste.
 - UGS snapshot capture is currently manual; keep machine control, zeroing,
   and physical preflight with owner. No validated NC has been promoted
@@ -47,15 +47,7 @@ See [local guide](local_development.md).
 
 ## Next work (separate PRs; numbers are planned, not reserved)
 
-1. **#43 — circular-retention diagnosis (local Codex).** Flower first:
-   run paired native exports in disposable profiles, with/without BREAKS
-   at both 0.1 and 0.2 mm overcut, holding other variables fixed.
-   Compare per-contour/per-pass bounds, arc geometry, depth, closure,
-   retained intervals and inside-first order. Record actual failures and
-   evidence, no tolerances weakened or rejected NC published. Compare
-   butterfly after understanding flower. Diagnose before changing production
-   logic; keep review-only boundary.
-2. **#44 — experimental circular pocket milling.** Owner proposed fully
+1. **#44 — experimental circular pocket milling.** Owner proposed fully
    removing small openings rather than retaining tiny slugs. Use a single
    cutter, clear center-out at each depth, overlap paths, and independently
    screen swept coverage, finished boundary, depth, clearance, and no
@@ -67,13 +59,13 @@ See [local guide](local_development.md).
    experimental candidate, not a verified cutting recommendation.
    Confirm entry feasibility and preserve inside-before-outside ordering.
    Do not enable automatic strategy selection or change defaults yet.
-3. **#45 — pocket calibration design and procedure.** Compare several
+2. **#45 — pocket calibration design and procedure.** Compare several
    original circular openings (3.2–12 mm pocket candidates, 10/12 mm
    strategy comparisons and larger retained contour only if feasible).
    Review fixture, spacing, tool, slug retention and applicable
    validation before any physical trials. Record dimensions, edge quality,
    time and cleanup effort; no invented measurements.
-4. Then prioritize more decorative designs, ornament and local external
+3. Then prioritize more decorative designs, ornament and local external
    DXF stretch goal per [license policy](../designs/external/README.md).
    Minimize tooling changes, avoid unnecessary automation, keep profiles
    configurable. Debugging/simplifying controller snapshot capture is

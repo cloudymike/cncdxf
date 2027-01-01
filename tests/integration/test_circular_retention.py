@@ -57,10 +57,14 @@ def measure(code, plan):
                         spans.append(dict(tab=tab.name, line=arc is None, z=z,
                                           start=points[0], end=points[-1],
                                           width=math.dist(points[0], points[-1]) - nr.DIAMETER))
+            raised = sum(z > depth for _, z in loop)
+            if raised != sum(span["z"] > depth for span in spans):
+                raise AssertionError("Raised motion outside measured tab spans")
             passes.append(dict(depth=depth, bounds=nr.loop_bounds(loop),
                                closure=math.dist(loop[0][0][0], loop[-1][0][-1]),
                                arcs=arcs, spans=spans))
-        rows.append(dict(name=target.name, expected=target.box, passes=passes))
+        rows.append(dict(name=target.name, expected=target.box, passes=passes,
+                         tabs=[tab.name for tab in target.tabs]))
     return rows
 
 
@@ -69,14 +73,15 @@ def experiment(name, enabled, overcut):
     tabs = ROOT / "config/tabs" / (name + "_nested.json")
     plan = nr.load_plan(tabs, source)
     profile = ReviewProfile("1.9", overcut, 1.6)
+    code = None
+
     # Observe the real export in memory before run_review discards rejected jobs.
     def capture(src, dst, **kwargs):
-        log = export_review(src, dst, **kwargs)
         nonlocal code
+        log = export_review(src, dst, **kwargs)
         code = dst.read_text()
         return log
 
-    code = None
     with tempfile.TemporaryDirectory() as tmp, patch.object(review_job, "export_review", capture):
         job = Path(tmp) / "review"
         report = review_job.run_review(source, job, fixture_path=FIXTURE, profile=profile,
@@ -93,20 +98,30 @@ def experiment(name, enabled, overcut):
 
 class CircularRetention(unittest.TestCase):
     def test_matrix(self):
-        for name in ("03_flower", "04_butterfly"):
+        for name, first in (("03_flower", "interior-1"), ("04_butterfly", "interior-4")):
+            baseline = {}
             for case, enabled, overcut in CASES:
                 with self.subTest(design=name, case=case):
                     status, errors, check, rows = experiment(name, enabled, overcut)
                     print("CIRCULAR", name, case, status, errors, flush=True)
                     for row in rows:
-                        print("CONTOUR", row["name"], row["expected"], flush=True)
-                        for p in row["passes"]:
-                            print("PASS", json.dumps(p), flush=True)
+                        print("CONTOUR", row["name"], row["expected"])
+                        for index, p in enumerate(row["passes"]):
+                            # Print repeated arc geometry once, retain every span and Z.
+                            print("MEASURED", json.dumps(p if index == 0 else
+                                  {k: v for k, v in p.items() if k != "arcs"}))
+                    if overcut == "0.1":
+                        baseline[enabled] = rows
+                    else:
+                        self.assertEqual(baseline[enabled],
+                                         [dict(r, passes=r["passes"][:-1]) for r in rows])
                     self.assertTrue(check["inside_before_outside"])
                     self.assertEqual(check["geometry_pass"], not enabled)
                     self.assertEqual(status, "rejected" if enabled else "static_screen_passed")
                     if enabled:
-                        self.assertIn("compensated bounds mismatch", errors[0]["message"])
+                        self.assertEqual([e["message"] for e in errors], [
+                            f"Nested retention check failed: {first}: compensated bounds mismatch"])
+                    self.assertEqual(rows[0]["name"], first)
                     self.assertEqual(rows[-1]["name"], "exterior")
                     for row in rows:
                         self.check_passes(row, enabled, nr.depths_for_overcut(overcut))
@@ -118,12 +133,20 @@ class CircularRetention(unittest.TestCase):
         radius = (x1 - x0) / 2
         for p in row["passes"]:
             self.assertLessEqual(p["closure"], 0.003)
-            error = max(abs(a-b) for a, b in zip(p["bounds"], row["expected"]))
+            self.assertEqual(p["arcs"], row["passes"][0]["arcs"])
+            self.assertEqual(p["bounds"], row["passes"][0]["bounds"])
+            self.assertCountEqual([s["tab"] for s in p["spans"]], row["tabs"] if enabled else [])
+            for span in p["spans"]:
+                self.assertTrue(span["line"])
+                self.assertGreaterEqual(span["width"], nr.MIN_WIDTH)
+                self.assertEqual(span["z"], max(p["depth"], nr.TAB_Z))
+            error = max(abs(a - b) for a, b in zip(p["bounds"], row["expected"]))
             if row["name"] == "exterior" or not enabled:
                 self.assertLessEqual(error, nr.GEOM_TOL)
             if row["name"] != "exterior":
-                self.assertTrue(p["arcs"])
+                self.assertEqual(len(p["arcs"]), 4 if enabled else 2)
                 for arc in p["arcs"]:
+                    self.assertEqual(arc["direction"], "CW")
                     self.assertLess(math.dist(arc["center"], center), 0.003)
                     for r in arc["radii"]:
                         self.assertAlmostEqual(r, radius, delta=0.003)
@@ -132,12 +155,12 @@ class CircularRetention(unittest.TestCase):
                     dx = math.sqrt(radius**2 - 1.82**2)
                     self.assertGreater(error, nr.GEOM_TOL)
                     for bound, sign in zip(p["bounds"][::2], (-1, 1)):
-                        self.assertAlmostEqual(bound, center[0] + sign*dx, delta=0.003)
+                        self.assertAlmostEqual(bound, center[0] + sign * dx, delta=0.003)
                     self.assertEqual(len(p["spans"]), 2)
                     for span in p["spans"]:
-                        self.assertTrue(span["line"])
                         self.assertAlmostEqual(span["width"], 2.04, delta=0.002)
-                        self.assertEqual(span["z"], max(p["depth"], nr.TAB_Z))
+                        for point in (span["start"], span["end"]):
+                            self.assertAlmostEqual(abs(point[1] - center[1]), 1.82, delta=0.002)
 
 
 if __name__ == "__main__":
