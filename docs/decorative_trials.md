@@ -145,7 +145,7 @@ offline preflight phases for the new exact plan.
 
 [Test 01](results/lantern_75mm_test01_2027-01-01.md) failed interior retention with nominal 0.5 mm tabs and excessive backing penetration. [Test 02](results/lantern_75mm_test02_2027-01-01.md) succeeded with nominal 0.7 mm tabs: all ten tabs intact, all webs intact, complete through-cut outside tabs, no lip, acceptable backing grooves, 75.2 × 75.2 mm (at the target tolerance boundary); moderately difficult tab removal. Actual tab dimensions, internal dimensions, time and groove depth unmeasured. Different setup and tab thickness mean the cause of improvement cannot be isolated. Retain both plans and the 0.5 mm default. Prefer the 0.7 mm exact lantern plan for a repeat trial subject to fresh preflight; avoid extrapolating to arbitrary parts. Circular-opening failures remain review-only.
 
-## Next experiment: circular openings (offline)
+## Circular openings (offline)
 
 The [post-PR40 native integration run](https://github.com/cloudymike/cncdxf/actions/runs/53167190957)
 confirmed both lantern plans pass and both circular-opening nested candidates
@@ -153,12 +153,13 @@ are rejected. The ordinary, untabbed compensated flower and butterfly tests
 passed geometry and inside-before-outside checks; the nested failures were
 `interior-1: compensated bounds mismatch` (flower) and
 `interior-4: compensated bounds mismatch` (butterfly). The ordinary test used
-0.1 mm overcut whereas the nested test used 0.2 mm, so this is not yet a
+0.1 mm overcut whereas the nested test used 0.2 mm, so that comparison alone was not a
 controlled demonstration of a BREAKS defect.
 
-Investigate flower first using isolated native exports of the same geometry,
-tool, and depth profile with and without BREAKS; compare per-contour and
-per-pass bounds, arc endpoints/radii and retained intervals. Keep the current
-geometry tolerances and reject mismatches; do not publish rejected toolpaths
-or machine an untabbed opening with loose waste. Apply findings to butterfly
-only after the mechanism is understood. Ornament remains a later challenge.
+The [paired native investigation](results/circular_retention_2027-01-01.md)
+subsequently reproduced the failure at both overcuts. Native BREAKS
+substitutes straight chords for portions of the compensated circles on
+every pass. The X loss per side was approximately 0.305 mm for flower and
+0.342 or 0.596 mm for butterfly. The bounds check correctly rejects these
+paths. Keep the current tolerances and retain all waste. Untabbed controls
+are for offline comparison only.
