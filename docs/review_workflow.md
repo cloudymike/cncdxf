@@ -115,3 +115,7 @@ stock/tool profile. It adds native BREAKS regions and requires the new
 per-contour retention and geometry screen. With no plan the original
 untabbed behavior remains unchanged. See [nested retention](nested_retention.md)
 for limitations and reproduction; all packages remain unapproved.
+
+An explicit 0.2 mm overcut experiment is available only for the exact
+reference frame and plan; see [Frame Test 02](frame_test02.md). Other
+profiles and the default 0.1 mm nested profile remain unchanged.
