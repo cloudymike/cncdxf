@@ -117,3 +117,7 @@ by this document.
 ### Frame Test 02 milestone (2026-12-31)
 
 Owner-reported complete nested through-cut with one 1.6 mm tool, all eight tabs intact, 75.2 × 75.2 mm exterior and 49.2 × 49.2 mm opening. See [results](docs/results/frame_75mm_test02_2026-12-31.md). The 0.2 mm overcut and improved flatness were tested together; repeatability and general designs remain unproven.
+
+### Frame Test 03 milestone (2026-12-31)
+
+The owner demonstrated the simplified three-command workflow through a second complete nested through-cut of the reference frame, all eight tabs intact, no bottom lip, acceptable backing grooves and 10:43 machining time. See [results](docs/results/frame_75mm_test03_2026-12-31.md). Finished dimensions were not measured; dimensional repeatability and general designs remain unproven. Prioritize more complex original decorative designs with multiple internal contours to identify geometry and retention limits early.

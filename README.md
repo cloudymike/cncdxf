@@ -19,6 +19,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Frame Test 01 — review, air cut, physical test and measurements](docs/frame_test01.md) (procedure)
 - [Frame Test 01 physical results — 2026-12-31](docs/results/frame_75mm_test01_2026-12-31.md) — dimensions and tabs met, through-cut incomplete
 - [Frame Test 02 physical results — 2026-12-31](docs/results/frame_75mm_test02_2026-12-31.md) — complete through-cut, all eight tabs intact, dimensions at tolerance limit
+- [Frame Test 03 physical results — 2026-12-31](docs/results/frame_75mm_test03_2026-12-31.md) — simplified workflow, repeat complete through-cut, dimensions not measured
 - [Machine and controller](docs/machine.md)
 - [DXF-to-G-code workflow](docs/workflow.md)
 - [Workholding and coordinate convention](docs/workholding.md)
@@ -48,7 +49,9 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 **Owner-confirmed decorative trial:** [Heart Test 01](docs/results/heart_75mm_test01_2026-12-30.md) completed a 75 mm centered outer contour, all three angled tabs retained and easily cut with a knife; measured 75.2 × 69.8 mm (both within ±0.2 mm as reported, width at limit). No bottom lip; minor fuzz; fairly even acceptable backing grooves. Actual NC hash and repeatability remain pending.
 
-**Still experimental:** repeatability, Z-zero accuracy, side/diagonal measurement consistency, dimensional compensation, two-tab retention, exact NC hash and general cutting parameters. Do not extrapolate the two square trials or the single heart trial to other jobs; complete preflight for each setup.
+**Owner-confirmed simplified reference-frame workflow:** [Frame Test 03](docs/results/frame_75mm_test03_2026-12-31.md) completed preparation, air phase, cutting preflight and physical machining with both contours fully cut through outside tabs; all eight tabs intact, no bottom lip, acceptable backing grooves, 10:43. Physical through-cut outcome matches Test 02; dimensions were not measured.
+
+**Still experimental:** dimensional repeatability, Z-zero accuracy, side/diagonal measurement consistency, dimensional compensation, two-tab retention and general cutting parameters for other parts. Local NC hashes are owner-reported; no NC promoted to validated storage. Do not extrapolate the square, heart or reference-frame trials to other jobs; complete preflight for each setup.
 
 ## Repository conventions
 
