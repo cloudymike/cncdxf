@@ -107,3 +107,36 @@ The circular-opening candidates published no package. Together with the
 previous ornament result, these are concrete reasons to investigate native
 circular BREAKS behavior before attempting physically cut circular waste
 retention. Do not treat a rejected experiment as machining readiness.
+
+## Experimental thicker lantern tabs (Test 02)
+
+A separate exact plan, [07_lantern_window_nested_07mm.json](../config/tabs/07_lantern_window_nested_07mm.json),
+preserves the original ten tab locations/widths and changes only nominal
+remaining thickness from 0.5 to 0.7 mm (tab Z −1.2 for the fixed 1.9 mm
+stock). The legacy plan/default remains byte-for-byte unchanged.
+The optional numeric plan-level `tab_thickness_mm` field accepts only
+0.5 and experimental 0.7; other values and types fail closed. The thicker
+experiment is admitted only with this exact reference pair and 0.2 mm
+overcut, not arbitrary files or translated/scaled geometry. Native BREAKS
+and the independent screen use the same selected target Z; the screen
+requires actual raised traversals at that depth on every deep pass.
+Physical tab strength remains unverified.
+
+After investigating the failed retention and excessive backing penetration,
+checking the tool, workholding, Z-zero repeatability and stack flatness,
+prepare a new review (do not reuse Test 01 evidence):
+
+```sh
+job=projects/reviews/lantern_test02
+fixture=config/fixtures/job-measured-height-aware.json
+python3 tools/cnc_job.py prepare designs/examples/07_lantern_window.dxf \
+    --fixture "$fixture" \
+    --nested-tab-plan config/tabs/07_lantern_window_nested_07mm.json \
+    --output-dir "$job"
+```
+
+Follow the same fresh snapshot/air/cut screens and operator checks.
+The added nominal thickness margin is not a substitute for a resolved
+Z-zero/flatness problem or physical retention verification. No software
+screen approves machining. CI includes a real DXF2GCODE export and both
+offline preflight phases for the new exact plan; physical results pending.
