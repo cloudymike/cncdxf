@@ -11,6 +11,7 @@ from test_nested_retention import SOURCE, PLAN, FIXTURE, synthetic
 from batch_dxf2gcode import ReviewProfile
 from nested_retention import EXPERIMENT_DEPTHS
 from cnc_job import main, snapshot_from_console
+import review_job
 
 CONSOLE = """ >>> ?
 <Idle|MPos:76,55,-14,0|Bf:35,254|FS:0,0>
@@ -52,11 +53,79 @@ class JobTests(unittest.TestCase):
                 self.assertEqual(main(args),1)
             self.assertEqual(p.read_bytes(),original)
 
-    def test_prepare_forwarding(self):
-        args=["input.dxf","--profile","my.json","--output-dir","out","--fixture","fixture"]
-        with patch("cnc_job.review_job.main",return_value=1) as prepare:
-            self.assertEqual(main(["prepare",*args]),1)
-            prepare.assert_called_once_with(args)
+    def test_help_lists_all_commands_and_no_side_effects(self):
+        for args, expected in (
+            (["--help"], ["{prepare,air,cut,snapshot}", "COMMAND --help"]),
+            (["prepare", "--help"], ["--stock", "--envelope", "--center", "--fit",
+                "--profile", "--stock-thickness-mm", "--overcut-mm", "--tool-diameter-mm",
+                "--fixture", "--output-dir", "--machine-snapshot", "--nested-tab-plan",
+                "--timeout", "1.9 mm", "0.2 mm", "1.6 mm", "100 x 100 mm",
+                "75 x 75 mm", "explicit flags override", "python3 tools/cnc_job.py prepare"]),
+            (["air", "--help"], ["--fixture", "--console", "--captured-on", "reference frame"]),
+            (["cut", "--help"], ["--fixture", "--console", "--captured-on", "reference frame"]),
+            (["snapshot", "--help"], ["--console", "--captured-on", "no overwrite"]),
+        ):
+            with self.subTest(args=args), patch("review_job.run_review") as run, \
+                    patch("cnc_job.capture") as capture, contextlib.redirect_stdout(io.StringIO()) as out:
+                with self.assertRaises(SystemExit) as exit:
+                    main(args)
+                self.assertEqual(exit.exception.code, 0)
+                for item in expected:
+                    self.assertIn(item, " ".join(out.getvalue().split()))
+                run.assert_not_called()
+                capture.assert_not_called()
+
+    def test_bad_arguments_rejected_before_reading_or_writing(self):
+        common = ["input.dxf", "--output-dir", "out", "--fixture", "fixture"]
+        for args, expected in (
+            ([], "{prepare,air,cut,snapshot}"),
+            (["unknown"], "invalid choice"),
+            (["prepare", "input.dxf"], "--output-dir"),
+            (["prepare", *common, "--overcut-mm"], "expected one argument"),
+            (["prepare", *common, "--stock", "100"], "expected 2 arguments"),
+            (["prepare", *common, "--tool-diameter-mm", "oops"], "invalid float value"),
+            (["prepare", *common, "--wrong-option"], "unrecognized arguments"),
+            (["air", "job"], "--fixture"),
+            (["cut", "job"], "--fixture"),
+            (["snapshot"], "JSON"),
+        ):
+            with self.subTest(args=args), patch("review_job.run_review") as run, \
+                    patch("cnc_job.capture") as capture, contextlib.redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as exit:
+                    main(args)
+                self.assertEqual(exit.exception.code, 2)
+                self.assertIn(expected, err.getvalue())
+                run.assert_not_called()
+                capture.assert_not_called()
+
+    def test_prepare_and_standalone_share_arguments_and_profile_precedence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            profile = Path(tmp)/"profile.json"
+            profile.write_text(json.dumps(dict(schema_version=1, stock_thickness_mm="2.0",
+                                               overcut_mm="0.1", tool_diameter_mm=2.0)))
+            args = ["input.dxf", "--profile", str(profile), "--overcut-mm", "0.2",
+                    "--output-dir", "out", "--fixture", "fixture", "--stock", "90", "80",
+                    "--envelope", "70", "60", "--center", "--fit", "--timeout", "42",
+                    "--machine-snapshot", "machine.json", "--nested-tab-plan", "plan.json"]
+            with patch("review_job.run_review", return_value={"status":"static_screen_passed", "warning":"review only"}) as run, \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["prepare", *args]), 0)
+                first = run.call_args
+                self.assertEqual(review_job.main(args), 0)
+                self.assertEqual(first, run.call_args)
+                self.assertEqual(first.args, (Path("input.dxf"), Path("out")))
+                self.assertEqual(first.kwargs, dict(fixture_path=Path("fixture"),
+                    snapshot_path=Path("machine.json"), stock=[90,80], envelope=[70,60],
+                    center=True, fit=True, timeout=42, nested_tab_plan=Path("plan.json"),
+                    profile=ReviewProfile("2.0", "0.2", 2.0)))
+
+    def test_prepare_default_arguments_unchanged(self):
+        with patch("review_job.run_review", return_value={"status":"static_screen_passed", "warning":"review only"}) as run, \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(["prepare", "input.dxf", "--output-dir", "out", "--fixture", "fixture"]), 0)
+            self.assertEqual(run.call_args.kwargs, dict(fixture_path=Path("fixture"),
+                snapshot_path=None, stock=(100,100), envelope=(75,75), center=False, fit=False,
+                profile=ReviewProfile(), timeout=60, nested_tab_plan=None))
 
     def test_full_frame_cli(self):
         with tempfile.TemporaryDirectory() as tmp:

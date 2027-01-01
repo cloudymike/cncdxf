@@ -101,24 +101,46 @@ def capture(console, destination, captured_on):
 
 
 def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    # Delegate all existing preparation arguments, including future profile
-    # options, directly to the reviewed CLI instead of reimplementing CAM.
-    if argv and argv[0] == "prepare":
-        return review_job.main(argv[1:])
-    parser = argparse.ArgumentParser(description=__doc__, epilog=
-        "prepare: delegates to review_job (cnc_job.py prepare --help)")
-    sub = parser.add_subparsers(dest="phase", required=True)
-    snap = sub.add_parser("snapshot", help="parse pasted console to new snapshot")
-    snap.add_argument("output", type=Path)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Use %(prog)s COMMAND --help for command options.\n"
+               "Example sequence (reference frame only): prepare, air, cut.\n"
+               "Air and cut require fresh pasted UGS reports; no command sends G-code.",
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="phase", required=True, title="commands",
+                                metavar="{prepare,air,cut,snapshot}")
+
+    prepare = sub.add_parser(
+        "prepare", help="prepare DXF, generate compensated CAM and static review",
+        description=review_job.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    prepare.epilog = review_job.review_epilog("python3 tools/cnc_job.py prepare")
+    review_job.add_review_arguments(prepare)
+
+    capture_parsers = []
     for phase in ("air", "cut"):
-        p = sub.add_parser(phase, help=f"capture fresh snapshot and run frame {phase} preflight")
-        p.add_argument("job", type=Path)
-        p.add_argument("--fixture", required=True, type=Path)
-    for p in sub.choices.values():
-        p.add_argument("--console", default="-", help="pasted UGS output file or stdin (-)")
-        p.add_argument("--captured-on", default=date.today().isoformat(), help="local date YYYY-MM-DD")
+        p = sub.add_parser(
+            phase, help=f"capture fresh snapshot and screen frame {phase} preflight",
+            description=f"Offline {phase} preflight for the exact reference frame and plan; "
+                        "never machining approval.")
+        p.add_argument("job", type=Path, metavar="JOB", help="existing reviewed job directory")
+        p.add_argument("--fixture", required=True, type=Path, metavar="JSON",
+                       help="measured fixture used for preparation")
+        p.epilog = f"Example: python3 tools/cnc_job.py {phase} projects/reviews/frame_next --fixture config/fixtures/job-measured-height-aware.json"
+        capture_parsers.append(p)
+    snap = sub.add_parser("snapshot", help="parse pasted console to new snapshot",
+                          description="Save an offline GRBL snapshot without generating G-code.")
+    snap.add_argument("output", type=Path, metavar="JSON",
+                      help="new snapshot file (no overwrite)")
+    snap.epilog = "Example: python3 tools/cnc_job.py snapshot projects/reviews/machine.json"
+    capture_parsers.append(snap)
+    for p in capture_parsers:
+        p.add_argument("--console", default="-", metavar="FILE",
+                       help="pasted UGS ?, $# and $G output file or stdin (default: -); finish pasted stdin with Ctrl+D")
+        p.add_argument("--captured-on", default=date.today().isoformat(), metavar="YYYY-MM-DD",
+                       help="capture date (default: local date)")
     args = parser.parse_args(argv)
+    if args.phase == "prepare":
+        return review_job.run_from_args(args)
     try:
         if args.phase == "snapshot":
             output = args.output

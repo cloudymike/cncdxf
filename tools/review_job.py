@@ -170,20 +170,47 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
         return report
 
 
-def main(argv=None):
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source",type=Path)
-    parser.add_argument("--output-dir",required=True,type=Path,help="new review-only package directory")
-    parser.add_argument("--fixture",required=True,type=Path,help="measured fixture for actual stock and tool")
-    parser.add_argument("--machine-snapshot",type=Path,help="optional offline machine snapshot")
-    parser.add_argument("--nested-tab-plan",type=Path,help="experimental fixed-design retention plan")
-    parser.add_argument("--stock",nargs=2,type=float,default=(100,100),metavar=("WIDTH","HEIGHT"))
-    parser.add_argument("--envelope",nargs=2,type=float,default=(75,75),metavar=("WIDTH","HEIGHT"))
-    parser.add_argument("--center",action="store_true")
-    parser.add_argument("--fit",action="store_true")
-    add_profile_arguments(parser)
-    parser.add_argument("--timeout",type=int,default=60)
-    args=parser.parse_args(argv)
+def add_review_arguments(parser):
+    """Single argument definition for standalone and cnc_job prepare CLIs."""
+    parser.add_argument("source", type=Path, metavar="DXF", help="input DXF design file")
+    parser.add_argument("--output-dir", required=True, type=Path, metavar="DIR",
+                        help="new review-only package directory (parent must exist; no overwrite)")
+    parser.add_argument("--fixture", required=True, type=Path, metavar="JSON",
+                        help="measured fixture matching the actual stock and tool")
+    parser.add_argument("--machine-snapshot", type=Path, metavar="JSON",
+                        help="optional offline machine snapshot; omit for work-coordinate checks only")
+    parser.add_argument("--nested-tab-plan", type=Path, metavar="JSON",
+                        help="experimental fixed-design retention plan; omit for untabbed review only")
+    geometry = parser.add_argument_group("Design geometry (mm)")
+    geometry.add_argument("--stock", nargs=2, type=float, default=(100,100),
+                          metavar=("WIDTH","HEIGHT"), help="stock dimensions (default: 100 x 100 mm)")
+    geometry.add_argument("--envelope", nargs=2, type=float, default=(75,75),
+                          metavar=("WIDTH","HEIGHT"), help="centered design envelope (default: 75 x 75 mm)")
+    geometry.add_argument("--center", action="store_true",
+                          help="translate design center to stock center (default: off)")
+    geometry.add_argument("--fit", action="store_true",
+                          help="scale down to fit the envelope, never enlarge (default: off; use --center to center)")
+    add_profile_arguments(parser.add_argument_group("Material and tool profile (mm)"))
+    parser.add_argument("--timeout", type=int, default=60, metavar="SECONDS",
+                        help="CAM export timeout in seconds (default: 60)")
+
+
+def review_epilog(command):
+    example = " \\\n".join((
+        f"  {command} designs/examples/05_decorative_frame.dxf",
+        "    --fixture config/fixtures/job-measured-height-aware.json",
+        "    --nested-tab-plan config/tabs/05_decorative_frame_nested.json",
+        "    --output-dir projects/reviews/frame_next",
+    ))
+    return (
+        "Example (review only; create the output parent directory first):\n"
+        f"{example}\n"
+        "Inspect the review and verify physical retention, clearance and preflight before motion."
+    )
+
+
+def run_from_args(args):
+    """Execute the same review path for both command-line entry points."""
     try:
         profile=selected_profile(args)
         report=run_review(args.source,args.output_dir,fixture_path=args.fixture,
@@ -198,6 +225,14 @@ def main(argv=None):
         return 1
     print(report["warning"],file=sys.stderr)
     return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.epilog = review_epilog("python3 tools/review_job.py")
+    add_review_arguments(parser)
+    return run_from_args(parser.parse_args(argv))
 
 
 if __name__=="__main__":
