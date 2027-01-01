@@ -14,6 +14,7 @@ import re
 import sys
 
 import frame_test
+from job_report import add_report_argument, print_report
 import review_job
 from generate_aircut import write_new
 from machine_travel import parse_snapshot
@@ -115,6 +116,7 @@ def main(argv=None):
         description=review_job.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     prepare.epilog = review_job.review_epilog("python3 tools/cnc_job.py prepare")
     review_job.add_review_arguments(prepare)
+    add_report_argument(prepare)
 
     capture_parsers = []
     for phase in ("air", "cut"):
@@ -126,6 +128,7 @@ def main(argv=None):
         p.add_argument("--fixture", required=True, type=Path, metavar="JSON",
                        help="measured fixture used for preparation")
         p.epilog = f"Example: python3 tools/cnc_job.py {phase} projects/reviews/frame_next --fixture config/fixtures/job-measured-height-aware.json"
+        add_report_argument(p)
         capture_parsers.append(p)
     snap = sub.add_parser("snapshot", help="parse pasted console to new snapshot",
                           description="Save an offline GRBL snapshot without generating G-code.")
@@ -140,7 +143,8 @@ def main(argv=None):
                        help="capture date (default: local date)")
     args = parser.parse_args(argv)
     if args.phase == "prepare":
-        return review_job.run_from_args(args)
+        return review_job.run_from_args(args, reporter=lambda report: print_report(
+            report, "prepare", args.output_dir, full_json=args.json))
     try:
         if args.phase == "snapshot":
             output = args.output
@@ -153,7 +157,10 @@ def main(argv=None):
             result = snapshot
         else:
             result = frame_test.check(args.job, args.fixture, output, args.phase)
-        print(json.dumps(result, indent=2, allow_nan=False))
+        if args.phase == "snapshot":
+            print(json.dumps(result, indent=2, allow_nan=False))
+        else:
+            print_report(result, args.phase, args.job, full_json=args.json)
         print("Offline only — NOT machining approval", file=sys.stderr)
         return 0
     except (OSError, ValueError, TypeError, KeyError, ArithmeticError) as exc:

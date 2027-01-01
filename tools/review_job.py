@@ -209,8 +209,11 @@ def review_epilog(command):
     )
 
 
-def run_from_args(args):
-    """Execute the same review path for both command-line entry points."""
+def run_from_args(args, *, reporter=None):
+    """Execute the same review path for both command-line entry points.
+
+    Optional reporter controls stdout presentation only; saved JSON is unchanged.
+    """
     try:
         profile=selected_profile(args)
         report=run_review(args.source,args.output_dir,fixture_path=args.fixture,
@@ -219,7 +222,10 @@ def run_from_args(args):
     except (OSError,ValueError,RuntimeError,TypeError,ArithmeticError) as exc:
         print(f"REVIEW REJECTED: {exc}",file=sys.stderr)
         return 1
-    print(json.dumps(report,indent=2,allow_nan=False))
+    if reporter is None:
+        print(json.dumps(report,indent=2,allow_nan=False))
+    else:
+        reporter(report)
     if report["status"]!="static_screen_passed":
         print("REVIEW REJECTED — no package published",file=sys.stderr)
         return 1
