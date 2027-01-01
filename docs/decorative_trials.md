@@ -8,7 +8,7 @@ downloaded or restricted DXF.
 
 | Candidate | Design size (mm) | Opening retention | Outside retention | Goal |
 |---|---|---|---|---|
-| 07 lantern window | 75 × 75 | 3 rounded openings, 2 opposing straight tabs each | 4 straight tabs | First multi-slug physical trial if native checks pass |
+| 07 lantern window | 75 × 75 | 3 rounded openings, 2 opposing straight tabs each | 4 straight tabs | Test 02 successful with nominal 0.7 mm tabs |
 | 03 flower | 75 × 66.38 | 1 circle, 2 opposing curved tabs | 4 slanted straight tab regions | Expose curved BREAKS and concave offset problems |
 | 04 butterfly | 75 × 54.20 | 4 circles, 2 opposing curved tabs each | 4 broad wing regions | Expose small holes and multiple slugs |
 | 06 ornament | Ø75 | Existing 8 circular holes | Existing plan | Prior arc experiment rejected; keep as stretch goal |
@@ -120,7 +120,7 @@ experiment is admitted only with this exact reference pair and 0.2 mm
 overcut, not arbitrary files or translated/scaled geometry. Native BREAKS
 and the independent screen use the same selected target Z; the screen
 requires actual raised traversals at that depth on every deep pass.
-Physical tab strength remains unverified.
+Physical tab strength is not established in general; one successful physical trial is recorded below.
 
 After investigating the failed retention and excessive backing penetration,
 checking the tool, workholding, Z-zero repeatability and stack flatness,
@@ -139,4 +139,26 @@ Follow the same fresh snapshot/air/cut screens and operator checks.
 The added nominal thickness margin is not a substitute for a resolved
 Z-zero/flatness problem or physical retention verification. No software
 screen approves machining. CI includes a real DXF2GCODE export and both
-offline preflight phases for the new exact plan; physical results pending.
+offline preflight phases for the new exact plan.
+
+## Physical results (2027-01-01)
+
+[Test 01](results/lantern_75mm_test01_2027-01-01.md) failed interior retention with nominal 0.5 mm tabs and excessive backing penetration. [Test 02](results/lantern_75mm_test02_2027-01-01.md) succeeded with nominal 0.7 mm tabs: all ten tabs intact, all webs intact, complete through-cut outside tabs, no lip, acceptable backing grooves, 75.2 × 75.2 mm (at the target tolerance boundary); moderately difficult tab removal. Actual tab dimensions, internal dimensions, time and groove depth unmeasured. Different setup and tab thickness mean the cause of improvement cannot be isolated. Retain both plans and the 0.5 mm default. Prefer the 0.7 mm exact lantern plan for a repeat trial subject to fresh preflight; avoid extrapolating to arbitrary parts. Circular-opening failures remain review-only.
+
+## Next experiment: circular openings (offline)
+
+The [post-PR40 native integration run](https://github.com/cloudymike/cncdxf/actions/runs/53167190957)
+confirmed both lantern plans pass and both circular-opening nested candidates
+are rejected. The ordinary, untabbed compensated flower and butterfly tests
+passed geometry and inside-before-outside checks; the nested failures were
+`interior-1: compensated bounds mismatch` (flower) and
+`interior-4: compensated bounds mismatch` (butterfly). The ordinary test used
+0.1 mm overcut whereas the nested test used 0.2 mm, so this is not yet a
+controlled demonstration of a BREAKS defect.
+
+Investigate flower first using isolated native exports of the same geometry,
+tool, and depth profile with and without BREAKS; compare per-contour and
+per-pass bounds, arc endpoints/radii and retained intervals. Keep the current
+geometry tolerances and reject mismatches; do not publish rejected toolpaths
+or machine an untabbed opening with loose waste. Apply findings to butterfly
+only after the mechanism is understood. Ornament remains a later challenge.
