@@ -1,9 +1,23 @@
 # Simple offline job workflow
 
 One entry point, same existing CAM and validator; no live CNC connection.
-The `prepare` subcommand delegates all review_job options (see
-`python3 tools/cnc_job.py prepare --help`). Preparation remains review-only
-for arbitrary supported DXFs. **Air/cut preflight is currently restricted
+All four commands appear in the main help; each has detailed options,
+units, defaults and examples:
+
+```sh
+python3 tools/cnc_job.py --help
+python3 tools/cnc_job.py prepare --help
+python3 tools/cnc_job.py air --help
+python3 tools/cnc_job.py cut --help
+python3 tools/cnc_job.py snapshot --help
+```
+
+`prepare` shares its options and implementation with `review_job.py`.
+A profile can supply stock thickness, overcut and cutter diameter; explicit
+flags override individual fields (see [material profiles](material_profiles.md)).
+`--fit` only scales down, while `--center` translates independently.
+
+Preparation remains review-only for arbitrary supported DXFs. **Air/cut preflight is currently restricted
 to the exact reference frame and plan**. Other designs use their individual
 review procedures until retention support is validated.
 

@@ -53,10 +53,16 @@ class ReviewProfile:
 
 
 def add_profile_arguments(parser):
-    parser.add_argument("--profile", type=Path, help="schema-1 material/tool profile JSON")
-    parser.add_argument("--stock-thickness-mm")
-    parser.add_argument("--overcut-mm")
-    parser.add_argument("--tool-diameter-mm", type=float)
+    # Leave individual defaults as None: they must not override a selected JSON.
+    defaults = ReviewProfile()
+    parser.add_argument("--profile", type=Path, metavar="JSON",
+                        help="schema-1 material/tool profile; omit for built-in defaults; explicit flags override individual fields")
+    parser.add_argument("--stock-thickness-mm", metavar="MM",
+                        help=f"stock thickness (built-in: {defaults.stock_thickness_mm} mm)")
+    parser.add_argument("--overcut-mm", metavar="MM",
+                        help=f"nonnegative cut-through allowance into sacrificial backing (built-in: {defaults.overcut_mm} mm)")
+    parser.add_argument("--tool-diameter-mm", type=float, metavar="MM",
+                        help=f"installed cutter diameter (built-in: {defaults.tool_diameter_mm} mm; supported: 0.8–3.0 mm)")
 
 
 def selected_profile(args):
