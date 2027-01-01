@@ -21,6 +21,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Frame Test 02 physical results — 2026-12-31](docs/results/frame_75mm_test02_2026-12-31.md) — complete through-cut, all eight tabs intact, dimensions at tolerance limit
 - [Frame Test 03 physical results — 2026-12-31](docs/results/frame_75mm_test03_2026-12-31.md) — simplified workflow, repeat complete through-cut, dimensions not measured
 - [Lantern Test 01 physical results — 2027-01-01](docs/results/lantern_75mm_test01_2027-01-01.md) — complete cut, interior retention failure, excessive backing penetration; dimensional evidence pending
+- [Lantern Test 02 physical results — 2027-01-01](docs/results/lantern_75mm_test02_2027-01-01.md) — all ten tabs retained, four contours through-cut, dimensions at tolerance limit
 - [Machine and controller](docs/machine.md)
 - [DXF-to-G-code workflow](docs/workflow.md)
 - [Workholding and coordinate convention](docs/workholding.md)
@@ -52,7 +53,9 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 
 **Owner-confirmed simplified reference-frame workflow:** [Frame Test 03](docs/results/frame_75mm_test03_2026-12-31.md) completed preparation, air phase, cutting preflight and physical machining with both contours fully cut through outside tabs; all eight tabs intact, no bottom lip, acceptable backing grooves, 10:43. Physical through-cut outcome matches Test 02; dimensions were not measured.
 
-**Still experimental:** dimensional repeatability, Z-zero accuracy, side/diagonal measurement consistency, dimensional compensation, two-tab retention and general cutting parameters for other parts. Local NC hashes are owner-reported; no NC promoted to validated storage. Do not extrapolate the square, heart or reference-frame trials to other jobs; complete preflight for each setup.
+**Owner-confirmed multi-opening decorative trial:** [Lantern Test 02](docs/results/lantern_75mm_test02_2027-01-01.md) completed all four contours with nominal 0.7 mm tabs; all ten survived, narrow sections intact, acceptable backing grooves, 75.2 × 75.2 mm as reported (at tolerance limit), moderately difficult tab removal. One successful trial, not a generalized retention guarantee.
+
+**Still experimental:** dimensional repeatability, Z-zero accuracy, side/diagonal measurement consistency, dimensional compensation, two-tab retention and general cutting parameters for other parts. Local NC hashes are owner-reported; no NC promoted to validated storage. Do not extrapolate the square, heart, reference-frame or lantern trials to other jobs; complete preflight for each setup.
 
 ## Repository conventions
 
