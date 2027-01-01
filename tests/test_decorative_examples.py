@@ -18,6 +18,7 @@ EXPECTED = {
     "04_butterfly": (75, 54.202, 4),
     "05_decorative_frame": (75, 75, 1),
     "06_ornament": (75, 75, 8),
+    "07_lantern_window": (75, 75, 3),
 }
 
 

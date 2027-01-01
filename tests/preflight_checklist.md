@@ -28,4 +28,4 @@ Job / date: ______  DXF revision: ______  NC hash: ______  Bit: ______
 - [ ] With spindle stopped and machine safe, measure part/holes/slots; record results and exact G-code hash, settings, setup and observations.
 - [ ] Mark validated only after recorded successful review and cut for this exact setup.
 
-For the exact reference frame, the [simple offline job workflow](../docs/simple_job_workflow.md) can capture pasted GRBL reports and delegate both static preflight phases. It does not authorize motion or replace this checklist.
+For the exact reference frame or lantern window, the [simple offline job workflow](../docs/simple_job_workflow.md) can capture pasted GRBL reports and delegate both static preflight phases. It does not authorize motion or replace this checklist.

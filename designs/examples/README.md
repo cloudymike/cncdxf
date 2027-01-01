@@ -1,11 +1,11 @@
 # Original decorative DXF examples
 
-Six original, geometric decorative designs for the owner's occasional
+Seven original, geometric decorative designs for the owner's occasional
 craft cutouts. **Original untabbed examples are geometry-checked, not machining-approved.** The separate three-tab heart revision has one [owner-confirmed physical test](../../docs/results/heart_75mm_test01_2026-12-30.md). They deliberately increase complexity from simple outlines
 to multiple openings. These are independent original drawings, not
 tracings or derivatives of downloaded artwork.
 
-![Preview of six decorative examples](preview.svg)
+![Preview of seven decorative examples](preview.svg)
 
 The preview shows 100 × 100 mm stock for scale; the stock rectangle and
 labels are **not in the DXF machining geometry**. Brown is the intended
@@ -32,6 +32,7 @@ straight segments; circles are CIRCLE entities.
 | [04 Butterfly](04_butterfly.dxf) | 75 × 54.20 | Two Ø11.63 + two Ø7.75 | 2.91 | 6.76 |
 | [05 Decorative frame](05_decorative_frame.dxf) | 75 × 75 | 49 × 49 mm with R4 corners | 4.00 | 13.00 |
 | [06 Ornament](06_ornament.dxf) | Ø75 | Seven Ø8 + one Ø6 hanging hole | 3.00 | 5.49 |
+| [07 Lantern window](07_lantern_window.dxf) | 75 × 75 | 46 × 17 and two 20 × 26 rounded rectangles | 4.00 | 8.00 |
 
 Dimensions are rounded from analytic geometry; inter-contour separation
 uses sampled arc chords with at most 0.01 mm sagitta (about 0.02 mm
@@ -129,6 +130,10 @@ python3 -m unittest discover -s tests -p test_decorative_examples.py -v
 No new runtime dependency, generated NC, machine settings or physical
 validation claim is included. The owner-agreed dimensional target is
 ±0.2 mm for applicable finished measurements; this has been demonstrated as reported for one three-tab heart revision only, not the remaining examples.
+
+## Next decorative trials
+
+[Three-opening lantern, flower and butterfly experiments](../../docs/decorative_trials.md) add exact, separate experimental retention plans. These test multiple retained internal slugs and curved tab traverses without changing original DXFs. Native CAM screening and physical trials remain distinct.
 
 ## Experimental revisions
 

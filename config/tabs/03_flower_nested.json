@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "plan_id": "03_flower-nested-experimental",
+  "source_sha256": "a373437a57952d4690107a81cf43676018a0bde4a517887a450acd011af1c20e",
+  "targets": [
+    {
+      "name": "exterior",
+      "role": "OUTSIDE",
+      "tabs": [
+        {
+          "name": "exterior-segment-1",
+          "box_mm": [
+            78.249498,
+            56.175355,
+            82.804127,
+            60.496601
+          ]
+        },
+        {
+          "name": "exterior-segment-7",
+          "box_mm": [
+            39.653271,
+            78.870647,
+            44.258254,
+            82.339321
+          ]
+        },
+        {
+          "name": "exterior-segment-13",
+          "box_mm": [
+            17.195873,
+            39.503399,
+            21.750502,
+            43.824645
+          ]
+        },
+        {
+          "name": "exterior-segment-19",
+          "box_mm": [
+            55.741746,
+            17.660679,
+            60.346729,
+            21.129353
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-1",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-1-west",
+          "box_mm": [
+            43.21234,
+            48.18,
+            45.71234,
+            51.82
+          ]
+        },
+        {
+          "name": "interior-1-east",
+          "box_mm": [
+            54.28766,
+            48.18,
+            56.78766,
+            51.82
+          ]
+        }
+      ]
+    }
+  ]
+}

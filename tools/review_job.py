@@ -16,6 +16,7 @@ from fixture_geometry import load_fixture
 from machine_travel import load_snapshot
 from prepare_dxf import read_contours, prepare, render
 from validate_gcode import Limits, validate, Finding
+from nested_candidates import reference_pair
 from nested_retention import load_plan as load_nested_plan, render_breaks, screen as screen_nested, depths_for_overcut
 
 WARNING = ("REVIEW ONLY — NOT APPROVED FOR MACHINING. No retention tabs; "
@@ -81,10 +82,8 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
             shutil.copyfile(nested_tab_plan,plan_copy)
             depths_for_overcut(profile.overcut_mm)
             if float(profile.overcut_mm)==0.2:
-                root=Path(__file__).resolve().parents[1]
-                if (src.read_bytes()!=(root/"designs/examples/05_decorative_frame.dxf").read_bytes()
-                        or plan_copy.read_bytes()!=(root/"config/tabs/05_decorative_frame_nested.json").read_bytes()):
-                    raise ValueError("0.2 mm nested retention requires exact reference frame and plan; other supported legacy plans require explicit 0.1 mm")
+                if reference_pair(digest(src), plan_copy.read_bytes()) is None:
+                    raise ValueError("0.2 mm nested retention requires an exact reference design and plan; legacy plans require explicit 0.1 mm")
             plan=load_nested_plan(plan_copy,src)
         prepared = work/"prepared_review.dxf"
         prepared.write_text(render_breaks(ordered,plan) if plan else render(ordered), encoding="ascii")

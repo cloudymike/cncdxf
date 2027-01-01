@@ -29,6 +29,19 @@ class CompensationRegression(unittest.TestCase):
             self.assertFalse(evaluate(disk_export(),refs,0)["geometry_pass"])
             self.assertFalse(evaluate(disk_export(),refs,-0.8)["geometry_pass"])
 
+    def test_explicit_five_pass_profile_not_interchangeable(self):
+        with tempfile.TemporaryDirectory() as t:
+            refs = reference(parse(cases(Path(t))[0][1]))
+            four = disk_export()
+            last_pass = four[four.index("F40\nG1 Z  -2.000"):four.index("F40\nG1 Z   1.000")]
+            five = four.replace(last_pass, last_pass + last_pass.replace("-2.000", "-2.100"))
+            expected = (-0.5, -1.0, -1.5, -2.0, -2.1)
+            self.assertTrue(evaluate(five, refs, 0.8, expected_depths=expected)["geometry_pass"])
+            self.assertFalse(evaluate(five, refs, 0.8)["geometry_pass"])
+            self.assertFalse(evaluate(four, refs, 0.8, expected_depths=expected)["geometry_pass"])
+            self.assertFalse(evaluate(five.replace("-2.100", "-2.050"), refs, 0.8,
+                                      expected_depths=expected)["geometry_pass"])
+
     def test_square_full_passes_and_tab_path(self):
         refs = reference(parse(ROOT/"designs/calibration/cubiko_square_20mm_tabs.dxf"))
         self.assertTrue(evaluate(export_blocks(),refs,0.8)["geometry_pass"])

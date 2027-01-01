@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 474" role="img" aria-labelledby="title">
-<title id="title">Six original decorative DXF examples, centered on 100 mm stock</title>
-<rect width="660" height="474" fill="#faf7f1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 698" role="img" aria-labelledby="title">
+<title id="title">Seven original decorative DXF examples, centered on 100 mm stock</title>
+<rect width="660" height="698" fill="#faf7f1"/>
 <g transform="translate(18 12)"><rect width="182" height="182" rx="3" fill="#ead8bd" stroke="#9a805e"/><g transform="translate(0 182) scale(1.82 -1.82)">
 <path d="M77.96,42.77 L78.27,43.14 L78.51,43.55 L87.17,60.86 L87.35,61.30 L87.46,61.77 L87.50,62.24 L87.47,62.72 L87.36,63.19 L83.86,74.57 L83.71,74.96 L83.51,75.33 L83.26,75.67 L82.97,75.97 L82.64,76.23 L71.01,84.28 L70.65,84.50 L70.26,84.66 L69.86,84.78 L69.44,84.83 L69.02,84.84 L68.60,84.78 L60.61,83.18 L60.17,83.06 L59.75,82.87 L59.36,82.63 L59.01,82.33 L58.71,81.99 L52.52,73.72 L52.20,73.36 L51.82,73.05 L51.41,72.80 L50.96,72.61 L50.48,72.50 L50.00,72.47 L49.52,72.50 L49.04,72.61 L48.59,72.80 L48.18,73.05 L47.80,73.36 L47.48,73.72 L41.29,81.99 L40.99,82.33 L40.64,82.63 L40.25,82.87 L39.83,83.06 L39.39,83.18 L31.40,84.78 L30.98,84.84 L30.56,84.83 L30.14,84.78 L29.74,84.66 L29.35,84.50 L28.99,84.28 L17.36,76.23 L17.03,75.97 L16.74,75.67 L16.49,75.33 L16.29,74.96 L16.14,74.57 L12.64,63.19 L12.53,62.72 L12.50,62.24 L12.54,61.77 L12.65,61.30 L12.83,60.86 L21.49,43.55 L21.73,43.14 L22.04,42.77 L47.74,16.12 L48.08,15.81 L48.46,15.56 L48.88,15.37 L49.32,15.23 L49.77,15.17 L50.23,15.17 L50.68,15.23 L51.12,15.37 L51.54,15.56 L51.92,15.81 L52.26,16.12 Z" fill="#fff7e9" stroke="#68482d" stroke-width="0.65"/>
 </g>
@@ -39,4 +39,8 @@
 <path d="M64.25,32.25 L64.21,32.80 L64.10,33.35 L63.90,33.87 L63.64,34.37 L63.31,34.82 L62.93,35.22 L62.49,35.56 L62.00,35.84 L61.49,36.05 L60.94,36.19 L60.39,36.24 L59.83,36.22 L59.28,36.13 L58.75,35.96 L58.25,35.71 L57.79,35.40 L57.37,35.03 L57.01,34.60 L56.72,34.12 L56.49,33.61 L56.34,33.08 L56.26,32.53 L56.26,31.97 L56.34,31.41 L56.49,30.88 L56.72,30.37 L57.01,29.90 L57.37,29.47 L57.79,29.09 L58.25,28.78 L58.75,28.54 L59.28,28.37 L59.83,28.27 L60.39,28.25 L60.94,28.31 L61.49,28.44 L62.00,28.65 L62.49,28.93 L62.93,29.27 L63.31,29.68 L63.64,30.13 L63.90,30.62 L64.10,31.14 L64.21,31.69 Z" fill="#ead8bd" stroke="#246b87" stroke-width="0.65"/>
 </g>
 <text x="91" y="199" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#333">Ornament</text><text x="91" y="213" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#555">75 × 75.0 mm</text></g>
-<text x="330" y="471" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#555">Brown: outside contour · Blue: inside contour · stock outline preview only</text></svg>
+<g transform="translate(18 460)"><rect width="182" height="182" rx="3" fill="#ead8bd" stroke="#9a805e"/><g transform="translate(0 182) scale(1.82 -1.82)">
+<rect x="12.5" y="12.5" width="75" height="75" rx="12" fill="#fff7e9" stroke="#68482d" stroke-width="0.65"/>
+<g fill="#ead8bd" stroke="#246b87" stroke-width="0.65"><rect x="27" y="59" width="46" height="17" rx="4"/><rect x="24" y="25" width="20" height="26" rx="5"/><rect x="56" y="25" width="20" height="26" rx="5"/></g></g>
+<text x="91" y="199" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#333">Lantern window</text><text x="91" y="213" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#555">75 × 75 mm</text></g>
+<text x="330" y="695" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#555">Brown: outside contour · Blue: inside contour · stock outline preview only</text></svg>
