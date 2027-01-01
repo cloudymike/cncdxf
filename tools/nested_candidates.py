@@ -13,7 +13,11 @@ def reference_pair(source_sha256, plan_bytes, *, preflight=False):
     for name in PREFLIGHT if preflight else REVIEW:
         source = ROOT / "designs/examples" / (name + ".dxf")
         plan = ROOT / "config/tabs" / (name + "_nested.json")
-        if (hashlib.sha256(source.read_bytes()).hexdigest() == source_sha256
-                and plan.read_bytes() == plan_bytes):
-            return source, plan
+        plans = [plan]
+        if name == "07_lantern_window":
+            plans.append(plan.with_name(name + "_nested_07mm.json"))
+        if hashlib.sha256(source.read_bytes()).hexdigest() == source_sha256:
+            for candidate in plans:
+                if candidate.read_bytes() == plan_bytes:
+                    return source, candidate
     return None
