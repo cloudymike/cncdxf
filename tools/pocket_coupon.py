@@ -1,0 +1,282 @@
+"""Exact pocket_40mm_v1 only. Offline screens, never machining approval."""
+import argparse
+from dataclasses import asdict
+import json
+import math
+from pathlib import Path
+import tempfile
+
+from batch_dxf2gcode import ReviewProfile, export_review
+from fixture_geometry import load_fixture
+from frame_test import ROOT, NC, digest, json_text
+from generate_aircut import generate, require_pass, write_new
+from machine_travel import parse_snapshot
+import nested_retention as nr
+from prepare_dxf import read_contours
+from validate_gcode import Limits, parse_line, validate
+
+SOURCE = ROOT / "designs/calibration/pocket_40mm_v1.dxf"
+FIXTURE = ROOT / "config/fixtures/job-measured-height-aware.json"
+SOURCE_SHA = "3d33e0df3fa2fcda7547c6868b3c6baa80f33a8d8e34995de81eca1a7e2c6f75"
+FIXTURE_SHA = "84fc2b689d1e86254147ee2f8f31e41019296d717cef0e57099ca2fb4e6e5f3d"
+PROFILE = ReviewProfile("1.9", "0.2", 1.6)
+AIR = "pocket_aircut.nc"
+OFFSET = 3.1
+COUNTS = (2, 7, 6, 3, 9, 4)
+OUTER = nr.Target("square", "OUTSIDE", (29.2, 29.2, 70.8, 70.8),
+                  [(30, 30), (70, 30), (70, 70), (30, 70)], (
+                      nr.Tab("south", (48, 28, 52, 31)),
+                      nr.Tab("east", (69, 48, 72, 52)),
+                      nr.Tab("north", (48, 69, 52, 72)),
+                      nr.Tab("west", (28, 48, 31, 52))))
+PLAN = nr.Plan("pocket-control", (OUTER,))
+
+
+def drawing(pockets, layered):
+    """Pre-offset centerlines. Only the straight exterior spans get BREAKS."""
+    raw = nr.render_breaks([], PLAN).splitlines()
+    tags = [(int(raw[i]), raw[i+1]) for i in range(0, len(raw), 2)]
+    layers = [f"MILL! Md!{z} Sd!{z}" for z in nr.EXPERIMENT_DEPTHS] if layered else ["0"]
+    entities = []
+    for layer in layers:
+        for (x, y), radii in pockets:
+            for radius in radii:
+                entities.extend([(0, "CIRCLE"), (100, "AcDbEntity"), (8, layer),
+                                 (100, "AcDbCircle"), (10, x), (20, y), (30, 0), (40, radius)])
+    if layered:
+        index = tags.index((2, "LAYER")) + 1
+        tags[index] = (70, 2 + len(layers))
+        records = []
+        for name in layers:
+            records.extend([(0, "LAYER"), (100, "AcDbSymbolTableRecord"),
+                            (100, "AcDbLayerTableRecord"), (2, name), (70, 0),
+                            (62, 3), (6, "CONTINUOUS")])
+        tags[index+1:index+1] = records
+        entities.extend([(0, "LWPOLYLINE"), (100, "AcDbEntity"), (8, "0"),
+                         (100, "AcDbPolyline"), (90, 8), (70, 1)])
+        # Tangent quarter circles around the four nominal square corners.
+        vertices = [(30, 29.2), (70, 29.2), (70.8, 30), (70.8, 70),
+                    (70, 70.8), (30, 70.8), (29.2, 70), (29.2, 30)]
+        for index, (x, y) in enumerate(vertices):
+            entities.extend([(10, x), (20, y), (42, math.tan(math.pi/8) if index % 2 else 0)])
+    start = tags.index((2, "ENTITIES")) + 1
+    tags[start:start] = entities
+    return "".join(f"{k:3d}\n{v}\n" for k, v in tags)
+
+
+def layout():
+    if digest(SOURCE.read_bytes()) != SOURCE_SHA or digest(FIXTURE.read_bytes()) != FIXTURE_SHA:
+        raise ValueError("Expected exact coupon v1 and measured backed fixture")
+    *holes, outline = read_contours(SOURCE)
+    if outline.data != tuple((x, y, 0) for x, y in OUTER.polygon):
+        raise ValueError("Unexpected exterior")
+    pockets = []
+    for hole, count in zip(holes, COUNTS, strict=True):
+        x, y, radius = hole.data
+        finish = radius - PROFILE.tool_diameter_mm / 2
+        pockets.append(((x, y), [finish * i / count for i in range(1, count + 1)]))
+    return pockets
+
+
+class Blocks:
+    """Consume every executable block of this particular native export in order."""
+    def __init__(self, code):
+        self.blocks = ((n, words) for n, line in enumerate(code.splitlines(), 1)
+                       if (words := parse_line(line)[0]))
+
+    def take(self, keys, *expected):
+        n, words = next(self.blocks, (None, []))
+        values = tuple(v for k, v in words)
+        if ''.join(k for k, v in words) != keys or values[:len(expected)] != expected:
+            raise ValueError(f"Unexpected coupon block at {n or 'EOF'}, expected {keys} {expected}")
+        return values[len(expected):]
+
+    def entry(self, first=False):
+        start = self.take("GXY", 0)
+        self.take("M", 3)
+        self.take("GP", 4, 2)
+        self.take("GZ", 0, 1)
+        if first:  # F40 remains modal after each subsequent retract.
+            self.take("F", 40)
+        return start
+
+    def leave(self):
+        self.take("F", 40)
+        self.take("GZ", 1, 1)
+        self.take("GZ", 0, 12)
+        self.take("M", 5)
+
+    def ring(self, center, depth, expected, previous, first):
+        start = self.entry(first)
+        radius = math.dist(start, center)
+        if abs(radius - expected) > 0.001 or not 0 < radius - previous <= 0.64:
+            raise ValueError("Wrong ring radius, order or radial step")
+        self.take("GZ", 1, depth)
+        self.take("F", 250)
+        a = start
+        for _ in range(2):
+            x, y, i, j = self.take("GXYIJ", 2)
+            if (math.dist((a[0]+i, a[1]+j), center) > 1e-9 or
+                    math.dist((a[0]+2*i, a[1]+2*j), (x, y)) > 1e-9):
+                raise ValueError("Expected concentric clockwise semicircle")
+            a = x, y
+        if a != start:
+            raise ValueError("Open ring")
+        self.leave()
+        return radius
+
+    def exterior(self):
+        if self.entry() != (30, 29.2):
+            raise ValueError("Wrong exterior start")
+        # Clockwise quarter-circle, then three straight spans per side.
+        sides = [((29.2, 30, 0, .8), (29.2, 48), (29.2, 52), (29.2, 70)),
+                 ((30, 70.8, .8, 0), (48, 70.8), (52, 70.8), (70, 70.8)),
+                 ((70.8, 70, 0, -.8), (70.8, 52), (70.8, 48), (70.8, 30)),
+                 ((70, 29.2, -.8, 0), (52, 29.2), (48, 29.2), (30, 29.2))]
+        for index, depth in enumerate(nr.EXPERIMENT_DEPTHS):
+            if index:
+                self.take("F", 40)
+            self.take("GZ", 1, depth)
+            self.take("F", 250)
+            for arc, before, after, end in sides:
+                self.take("GXYIJ", 2, *arc)
+                self.take("GXY", 1, *before)
+                if depth < -1.4:
+                    self.take("F", 40)
+                    self.take("GZ", 1, -1.4)
+                    self.take("F", 250)
+                self.take("GXY", 1, *after)
+                if depth < -1.4:
+                    self.take("F", 40)
+                    self.take("GZ", 1, depth)
+                    self.take("F", 250)
+                self.take("GXY", 1, *end)
+        self.leave()
+
+
+def screen_path(code, pockets):
+    if nr.EXPERIMENT_DEPTHS != (-0.5, -1.0, -1.5, -2.0, -2.1):
+        raise ValueError("Unexpected coupon depth plan")
+    blocks = Blocks(code)
+    blocks.take("G", 21)
+    blocks.take("G", 90)
+    blocks.take("GGGGM", 17, 40, 54, 94, 5)
+    blocks.take("GZ", 0, 12)
+    blocks.take("S", 10000)
+    rings = 0
+    results = []
+    for depth in nr.EXPERIMENT_DEPTHS:
+        for center, radii in pockets:
+            previous = largest = 0
+            for expected in radii:
+                radius = blocks.ring(center, depth, expected, previous, rings == 0)
+                # The 0.64 mm limit includes the first radius, strictly
+                # inside the 0.8 mm tool radius, so no unswept core remains.
+                largest = max(largest, radius - previous)
+                previous = radius
+                rings += 1
+            results.append(dict(center_mm=center, z_mm=depth, rings=len(radii),
+                                max_step_mm=largest, radial_error_mm=previous-radii[-1]))
+    blocks.exterior()
+    blocks.take("GXY", 0, 0, 0)
+    blocks.take("MM", 5, 2)
+    if next(blocks.blocks, None) or rings != 155:
+        raise ValueError("Unexpected coupon length")
+    return dict(rings=rings, layers=results, transfers=rings+2, spindle_cycles=rings+1,
+                exterior_passes=5, tabs=4, tab_z_mm=-1.4, nominal_tab_width_mm=2.4)
+
+
+def review(job, nc_path):
+    pockets = layout()
+    artifacts = {"source.dxf": SOURCE.read_bytes(), "fixture.json": FIXTURE.read_bytes(),
+                 "prepared_review.dxf": drawing(pockets, True).encode()}
+    for name, expected in artifacts.items():
+        if (job / name).read_bytes() != expected:
+            raise ValueError(f"Changed {name}")
+    artifacts[NC] = nc_path.read_bytes()
+    code = artifacts[NC].decode("utf-8")
+    limits = Limits(fixture=load_fixture(FIXTURE), min_z=-2.1)
+    report = validate(code, limits)
+    require_pass(report, "Coupon")
+    result = dict(schema_version=1, job="pocket_40mm_v1", machining_approved=False,
+                  profile=asdict(PROFILE), final_z_mm=-2.1, stepdown_mm=0.5, retract_mm=12,
+                  rpm=10000, xy_mm_min=250, z_mm_min=40, dwell_seconds=2,
+                  automatic_compensation=False, path=screen_path(code, pockets),
+                  sha256={name: digest(data) for name, data in artifacts.items()},
+                  cut_screen=dict(passed=True, **asdict(report)))
+    return json_text(result), code, limits
+
+
+def prepare(job):
+    pockets = layout()
+    job.mkdir()
+    for name, path in (("source.dxf", SOURCE), ("fixture.json", FIXTURE)):
+        write_new(job / name, path.read_text())
+    dxf = job / "prepared_review.dxf"
+    write_new(dxf, drawing(pockets, True))
+    with tempfile.TemporaryDirectory() as tmp:
+        nc = Path(tmp) / NC
+        export_review(dxf, nc, automatic_compensation=False, review_profile=PROFILE)
+        # Validate before publishing even the unapproved copy.
+        manifest, code, _ = review(job, nc)
+        write_new(job / NC, code)
+    write_new(job / "review.json", manifest)
+
+
+def evidence(phase, manifest, code, limits, raw):
+    data = json.loads(raw)
+    snapshot = parse_snapshot(data)
+    air, cut, swept = generate(code, OFFSET, limits, machine=snapshot)
+    result = dict(phase=phase, machining_approved=False, review_sha256=digest(manifest.encode()),
+                  cut_sha256=digest(code.encode()), air_sha256=digest(air.encode()),
+                  air_offset_mm=OFFSET, snapshot=data, snapshot_sha256=digest(raw),
+                  cut_screen=dict(passed=True, **asdict(cut)),
+                  air_screen=dict(passed=True, **asdict(swept)))
+    return result, air, snapshot
+
+
+def check(job, phase):
+    manifest, code, limits = review(job, job / NC)
+    if (job / "review.json").read_bytes() != manifest.encode():
+        raise ValueError("Review or artifact hash changed")
+    folder = job / "air_preflight"
+    start = (job / "start.json").read_bytes()
+    prior, air, before = evidence("air", manifest, code, limits, start)
+    if phase == "air":
+        folder.mkdir()
+        write_new(folder / AIR, air)
+        write_new(folder / "screen.json", json_text(prior))
+    elif phase == "cut":
+        if ((folder / AIR).read_bytes() != air.encode() or
+                (folder / "screen.json").read_bytes() != json_text(prior).encode()):
+            raise ValueError("Changed air copy, report or start snapshot")
+        end = (job / "end.json").read_bytes()
+        final, regenerated, after = evidence("cut", manifest, code, limits, end)
+        if before.g54 != after.g54 or regenerated != air:
+            raise ValueError("Changed G54 or air program")
+        if any(abs(a-b) > 0.01 for a, b in zip(after.start_work, (0, 0, 15.1))):
+            raise ValueError("Expected air end X0 Y0 Z+15.1 mm")
+        final["air_report_sha256"] = digest(json_text(prior).encode())
+        write_new(job / "cut_preflight.json", json_text(final))
+    else:
+        raise ValueError("Unknown phase")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("prepare", "air", "cut"))
+    parser.add_argument("job", type=Path, help="local review directory (new for prepare)")
+    args = parser.parse_args()
+    try:
+        if args.phase == "prepare":
+            prepare(args.job)
+        else:
+            check(args.job, args.phase)
+    except (OSError, RuntimeError, ValueError, TypeError, ArithmeticError) as exc:
+        parser.exit(1, f"COUPON REJECTED: {exc}\n")
+    print(f"{args.phase}: limited static screen passed. Inspect reports in {args.job}.")
+    print("NOT machining approval. Verify repeated plunge capability, clearance and retention.")
+
+
+if __name__ == "__main__":
+    main()

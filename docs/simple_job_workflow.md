@@ -47,7 +47,9 @@ retention strength or tab survival. A summary PASS is never machining approval.
 
 Preparation remains review-only for arbitrary supported DXFs. **Air/cut preflight is currently restricted
 to the exact reference frame or lantern window and matching plan**. See [decorative trials](decorative_trials.md). Other designs use their individual
-review procedures until retention support is validated.
+review procedures until retention support is validated. The
+[exact pocket coupon](pocket_calibration.md#exact-coupon-review-and-preflight)
+has a separate tool and only shares the snapshot command here.
 
 From repository root, native dependencies installed:
 

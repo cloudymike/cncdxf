@@ -52,12 +52,15 @@ See [local guide](local_development.md).
   original openings from 3.2 to 12 mm in a 40 mm square. The disposable
   export cleared 155 rings before the four-tab exterior. All 157 XY
   relocations were at Z +12 mm. Ordinary preparation still rejects the
-  3.2 mm circle. No pocket air/cut support or physical trial.
+  3.2 mm circle. The separate
+  [coupon workflow](pocket_calibration.md#exact-coupon-review-and-preflight)
+  now screens that exact job and its spindle-off copy with owner snapshots.
+  Only synthetic snapshots tested. No physical pocket trial.
 
 ## Next work (separate PRs)
 
-1. Before any pocket trial, establish review and preflight for the exact
-   job and air copy, confirm repeated entry capability and recheck
+1. Before any pocket trial, review the exact job and air copy, verify
+   +15.1 mm travel, confirm repeated entry capability and recheck
    clearance and retention. Use the coupon procedure to record dimensions,
    edge quality, time and cleanup. No automatic strategy or default change.
 2. Then prioritize more decorative designs, ornament and local external

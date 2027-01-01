@@ -9,51 +9,13 @@ from run_compensation_experiment import ROOT
 from batch_dxf2gcode import ReviewProfile, export_review
 from fixture_geometry import load_fixture
 from prepare_dxf import read_contours
+from pocket_coupon import OUTER, PLAN, drawing
 import nested_retention as nr
 from validate_gcode import Limits, parse_line, validate
 
 LIMITS = Limits(fixture=load_fixture(ROOT / "config/fixtures/job-measured-height-aware.json"),
                 min_z=-2.1)
 CENTER = (50, 50)
-OUTER = nr.Target("square", "OUTSIDE", (29.2, 29.2, 70.8, 70.8),
-                  [(30, 30), (70, 30), (70, 70), (30, 70)], (
-                      nr.Tab("south", (48, 28, 52, 31)),
-                      nr.Tab("east", (69, 48, 72, 52)),
-                      nr.Tab("north", (48, 69, 52, 72)),
-                      nr.Tab("west", (28, 48, 31, 52))))
-PLAN = nr.Plan("pocket-control", (OUTER,))
-
-
-def drawing(pockets, layered):
-    """Pre-offset centerlines. Only the straight exterior spans get BREAKS."""
-    raw = nr.render_breaks([], PLAN).splitlines()
-    tags = [(int(raw[i]), raw[i+1]) for i in range(0, len(raw), 2)]
-    layers = [f"MILL! Md!{z} Sd!{z}" for z in nr.EXPERIMENT_DEPTHS] if layered else ["0"]
-    entities = []
-    for layer in layers:
-        for (x, y), radii in pockets:
-            for radius in radii:
-                entities.extend([(0, "CIRCLE"), (100, "AcDbEntity"), (8, layer),
-                                 (100, "AcDbCircle"), (10, x), (20, y), (30, 0), (40, radius)])
-    if layered:
-        index = tags.index((2, "LAYER")) + 1
-        tags[index] = (70, 2 + len(layers))
-        records = []
-        for name in layers:
-            records.extend([(0, "LAYER"), (100, "AcDbSymbolTableRecord"),
-                            (100, "AcDbLayerTableRecord"), (2, name), (70, 0),
-                            (62, 3), (6, "CONTINUOUS")])
-        tags[index+1:index+1] = records
-        entities.extend([(0, "LWPOLYLINE"), (100, "AcDbEntity"), (8, "0"),
-                         (100, "AcDbPolyline"), (90, 8), (70, 1)])
-        # Tangent quarter circles around the four nominal square corners.
-        vertices = [(30, 29.2), (70, 29.2), (70.8, 30), (70.8, 70),
-                    (70, 70.8), (30, 70.8), (29.2, 70), (29.2, 30)]
-        for index, (x, y) in enumerate(vertices):
-            entities.extend([(10, x), (20, y), (42, math.tan(math.pi/8) if index % 2 else 0)])
-    start = tags.index((2, "ENTITIES")) + 1
-    tags[start:start] = entities
-    return "".join(f"{k:3d}\n{v}\n" for k, v in tags)
 
 
 def export(pockets, layered):
@@ -198,3 +160,28 @@ class PocketOrder(unittest.TestCase):
                 print("Layered pocket (center, Z, diameter, rings, max step, radial error)",
                       center, z, diameter, count, round(max(steps), 6), round(error, 6))
         self.check_exterior(groups[-1])
+
+    def test_coupon_preflight(self):
+        import json
+        import pocket_coupon as coupon
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp) / "coupon"
+            coupon.prepare(job)
+            manifest = json.loads((job / "review.json").read_text())
+            self.assertEqual(manifest["path"]["rings"], 155)
+            self.assertEqual(manifest["path"]["transfers"], 157)
+            snapshot = dict(schema_version=1, captured_on="2027-01-01", units="mm",
+                            controller_state="Idle", coordinate_system="G54",
+                            bounds_status="nominal-unverified", g54_xyz_mm=[26, 5, -26],
+                            mpos_xyz_mm=[76, 55, -14], g92_xyz_mm=[0, 0, 0],
+                            tool_length_offset_mm=0, machine_min_xyz_mm=[0, 0, -39],
+                            machine_max_xyz_mm=[152, 113, 0])
+            (job / "start.json").write_text(json.dumps(snapshot))
+            coupon.check(job, "air")
+            snapshot["mpos_xyz_mm"] = [26, 5, -10.9]
+            (job / "end.json").write_text(json.dumps(snapshot))
+            coupon.check(job, "cut")
+            final = json.loads((job / "cut_preflight.json").read_text())
+            self.assertFalse(final["machining_approved"])
+            self.assertTrue(final["air_screen"]["passed"])
+            self.assertEqual(final["cut_sha256"], manifest["sha256"][coupon.NC])
