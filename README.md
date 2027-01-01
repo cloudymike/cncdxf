@@ -18,6 +18,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Experimental retention for nested contours](docs/nested_retention.md)
 - [Frame Test 01 — review, air cut, physical test and measurements](docs/frame_test01.md) (procedure)
 - [Frame Test 01 physical results — 2026-12-31](docs/results/frame_75mm_test01_2026-12-31.md) — dimensions and tabs met, through-cut incomplete
+- [Frame Test 02 physical results — 2026-12-31](docs/results/frame_75mm_test02_2026-12-31.md) — complete through-cut, all eight tabs intact, dimensions at tolerance limit
 - [Machine and controller](docs/machine.md)
 - [DXF-to-G-code workflow](docs/workflow.md)
 - [Workholding and coordinate convention](docs/workholding.md)
