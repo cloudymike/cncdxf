@@ -47,18 +47,18 @@ See [local guide](local_development.md).
 
 ## Next work (separate PRs; numbers are planned, not reserved)
 
-1. **#44 — experimental circular pocket milling.** Owner proposed fully
-   removing small openings rather than retaining tiny slugs. Use a single
-   cutter, clear center-out at each depth, overlap paths, and independently
-   screen swept coverage, finished boundary, depth, clearance, and no
-   residual islands/loose waste. Nominal geometry: perimeter-only circular
-   waste diameter max(0, hole diameter − 2 × cutter diameter) for a hole
-   at least as large as the cutter; exact tangency is not reliable coverage.
-   Starting study: up to 5 cutter diameters (8 mm with 1.6 mm tool) pocket;
-   5–7.5 diameters compare; proposed 40% stepover (0.64 mm) is an
-   experimental candidate, not a verified cutting recommendation.
-   Confirm entry feasibility and preserve inside-before-outside ordering.
-   Do not enable automatic strategy selection or change defaults yet.
+1. **#44 — experimental circular pocket milling.** The [study](results/circular_pocket_2027-01-01.md)
+   compares eight opening sizes with one 1.6 mm tool. A single native
+   layer cuts each ring through all depths and remains rejected. Separate
+   depth layers demonstrated center-out clearing before a four-tab square
+   in disposable exports. The 8 mm five-ring case exceeded the proposed
+   40% step (0.64 mm) after rounding. Six rings passed the same check.
+   Up to 8 mm is the initial study range, with larger comparisons through
+   12 mm. A four-opening export cleared all 120 rings before the retained
+   exterior. All 122 XY positioning moves were at Z +12 mm. Retain native
+   spindle cycling. Verify entry capability and observe cutting quality
+   during calibration. Recheck order, clearance and retention per export.
+   No production defaults, automatic selection or machining approval.
 2. **#45 — pocket calibration design and procedure.** Compare several
    original circular openings (3.2–12 mm pocket candidates, 10/12 mm
    strategy comparisons and larger retained contour only if feasible).
