@@ -113,3 +113,7 @@ pieces.
 A change to requirements should be agreed with the owner and recorded
 here. No live configuration or machining parameter changes were made
 by this document.
+
+### Frame Test 02 milestone (2026-12-31)
+
+Owner-reported complete nested through-cut with one 1.6 mm tool, all eight tabs intact, 75.2 × 75.2 mm exterior and 49.2 × 49.2 mm opening. See [results](docs/results/frame_75mm_test02_2026-12-31.md). The 0.2 mm overcut and improved flatness were tested together; repeatability and general designs remain unproven.

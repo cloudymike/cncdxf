@@ -22,7 +22,7 @@ class NativeNestedRetention(unittest.TestCase):
         fixture=ROOT/"config/fixtures/job-measured-height-aware.json"
         with tempfile.TemporaryDirectory() as tmp:
             output=Path(tmp)/"review"
-            report=run_review(original,output,fixture_path=fixture,nested_tab_plan=plan)
+            report=run_review(original,output,fixture_path=fixture,nested_tab_plan=plan,profile=ReviewProfile("1.9","0.1",1.6))
             print("NESTED_TAB_RESULT frame",report.get("nested_retention"),flush=True)
             self.assertEqual(report["status"],"static_screen_passed",report)
             self.assertEqual(len(report["nested_retention"]["contours"]),2)
@@ -59,7 +59,7 @@ class NativeNestedRetention(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output=Path(tmp)/"review"
             report=run_review(original,output,fixture_path=fixture,nested_tab_plan=plan,
-                              profile=ReviewProfile("1.9","0.2",1.6))
+                              profile=ReviewProfile())
             print("FRAME_OVERCUT_02_NATIVE",report["nested_retention"],report["validation"]["errors"],flush=True)
             self.assertEqual(report["status"],"static_screen_passed",report)
             self.assertEqual(report["validation"]["bounds"][2],-2.1)
@@ -95,7 +95,7 @@ class NativeNestedRetention(unittest.TestCase):
         fixture=ROOT/"config/fixtures/job-measured-height-aware.json"
         with tempfile.TemporaryDirectory() as tmp:
             output=Path(tmp)/"review"
-            report=run_review(original,output,fixture_path=fixture,nested_tab_plan=plan)
+            report=run_review(original,output,fixture_path=fixture,nested_tab_plan=plan,profile=ReviewProfile("1.9","0.1",1.6))
             print("NESTED_TAB_RESULT ornament",report.get("nested_retention"),flush=True)
             print("NESTED_TAB_STATIC_ERRORS ornament",report["validation"]["errors"],flush=True)
             if report["status"]=="static_screen_passed":

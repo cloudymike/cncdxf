@@ -29,7 +29,7 @@ class BatchWrapperTests(unittest.TestCase):
         profile = Path(env["XDG_CONFIG_HOME"]) / "dxf2gcode"
         main = (profile / "config/config.cfg").read_text()
         for expected in ("automatic_cutter_compensation = False", "done_by_machine = False",
-                         "axis3_retract = 12.0", "axis3_mill_depth = -2.0",
+                         "axis3_retract = 12.0", "axis3_mill_depth = -2.1",
                          "id_float_separator = !", str(self.root / "sandbox/project/designs")):
             self.assertIn(expected, main)
         self.assertEqual([p.name for p in (profile / "postpro_config").iterdir()],

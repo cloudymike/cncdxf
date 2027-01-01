@@ -21,7 +21,7 @@ class ReviewJobNative(unittest.TestCase):
             with self.subTest(name=name),tempfile.TemporaryDirectory() as tmp:
                 original=ROOT/"designs/examples"/(name+".dxf")
                 dest=Path(tmp)/"review"
-                report=run_review(original,dest,fixture_path=fixture,center=True)
+                report=run_review(original,dest,fixture_path=fixture,center=True,profile=ReviewProfile("1.9","0.1",1.6))
                 self.assertEqual(report["status"],"static_screen_passed",report)
                 check=findings((dest/"UNAPPROVED_review.nc").read_text(),original,None,True,
                                Limits(fixture=load_fixture(fixture)))

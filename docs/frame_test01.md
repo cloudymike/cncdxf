@@ -17,7 +17,7 @@ job=projects/reviews/frame_nested_test01
 fixture=config/fixtures/job-measured-height-aware.json
 python3 tools/review_job.py designs/examples/05_decorative_frame.dxf \
     --fixture "$fixture" \
-    --nested-tab-plan config/tabs/05_decorative_frame_nested.json \
+    --nested-tab-plan config/tabs/05_decorative_frame_nested.json --overcut-mm 0.1 \
     --output-dir "$job"
 ```
 

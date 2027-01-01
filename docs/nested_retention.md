@@ -38,7 +38,7 @@ The plan rejects a changed source, material/tool, geometry transform
 or envelope; future designs need their own explicit reviewed plan.
 Only the exact reference frame supports an explicit experimental 0.2 mm
 overcut, five passes and three deep raised traversals per tab;
-see [Frame Test 02](frame_test02.md). The default remains 0.1 mm.
+see [Frame Test 02](frame_test02.md). The new-job default is 0.2 mm for the exact reference frame; explicitly select 0.1 mm for legacy candidate plans.
 
 ## Generate a review package (never cut this file)
 
@@ -48,7 +48,7 @@ With native dependencies installed, in the repo root:
 mkdir -p projects/reviews
 python3 tools/review_job.py designs/examples/05_decorative_frame.dxf \
     --fixture config/fixtures/job-measured-height-aware.json \
-    --nested-tab-plan config/tabs/05_decorative_frame_nested.json \
+    --nested-tab-plan config/tabs/05_decorative_frame_nested.json --overcut-mm 0.1 \
     --output-dir projects/reviews/frame_nested_test01
 ```
 

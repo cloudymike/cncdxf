@@ -70,7 +70,7 @@ class Dxf2GcodeIntegrationTests(unittest.TestCase):
         code = disk_export()
         for old, new in (
             ("G0 Z  12.000", "G0 Z  11.000"),
-            ("G1 Z  -2.000", "G1 Z  -2.001"),
+            ("G1 Z  -2.000", "G1 Z  -2.101"),
             ("G1 Z  -0.500", "G1 Z  - 0.500"),
             ("F250", "F  251"),
             ("F40", "F  41"),

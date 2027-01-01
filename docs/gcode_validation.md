@@ -16,7 +16,7 @@ Exit 0 = limited static screen passed (warnings still require review); exit 1 = 
 | Input | Default |
 |---|---:|
 | Work X/Y rectangle | 0–100 mm each |
-| Z range | -2.0 to +12 mm |
+| Z range | -2.1 to +12 mm |
 | Minimum rapid XY height | +12 mm |
 | Maximum spindle command | 10000 RPM |
 | XY feed / Z feed limits | 250 / 40 mm/min |
@@ -28,7 +28,7 @@ These are the repository's experimental 1.6 mm profile for the owner-reported 1.
 Use explicit options after setup verification, e.g. `--max-xy-feed`, `--max-z-feed`, `--min-z`, `--max-z`, `--xmin`, `--xmax`, `--ymin`, `--ymax`. The validator refuses to reduce retract below 12 mm or exceed the configured controller RPM/axis feed limits. Limits refer to G54 with Z zero at plywood top; actual work offsets, machine coordinate limits, tool length offsets, stock, part/waste retention, stepdown and spindle speed under load cannot be established from this file alone.
 
 For a different measured stock thickness, use
-`--stock-thickness-mm 1.9 --overcut-mm 0.1` (shown with current defaults).
+`--stock-thickness-mm 1.9 --overcut-mm 0.2` (shown with current defaults).
 The computed minimum Z uses the same depth calculation as the installer,
 rounded outward to 0.001 mm. Alternatively, specify `--min-z` explicitly;
 do not combine these options. Stock thickness here excludes backing.
@@ -84,7 +84,7 @@ Use `--machine-snapshot path/to/current.json --require-machine` to
 translate the swept path into supplied machine-coordinate bounds, including
 the reported starting position and first lift. Bounds status is printed
 and included in JSON; nominal bounds are not verified physical limits.
-Use `--air-cut-offset-mm 3` to screen a separately generated spindle-off
+Use `--air-cut-offset-mm 3.1` for the default depth (or `--air-cut-offset-mm 3 --overcut-mm 0.1` for legacy examples) to screen a separately generated spindle-off
 copy, with the cutting profile translated by +3 mm. Do not use a cutting
 tab plan with that mode. See [air-cut workflow](aircut.md) for the schema,
 generation command, independent validation and manual preflight.

@@ -20,7 +20,7 @@ class AirCutTests(unittest.TestCase):
     def setUp(self):
         self.source = export_blocks()
         self.fixture = load_fixture(FIXTURE)
-        self.limits = Limits(fixture=self.fixture)
+        self.limits = Limits(fixture=self.fixture,min_z=-2.0)
         self.plan = load_plan(PLAN)
         self.machine = load_snapshot(SNAPSHOT)
 
@@ -131,13 +131,26 @@ class AirCutTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     parse_snapshot(d)
 
+    def test_new_default_air_offset(self):
+        with tempfile.TemporaryDirectory() as td:
+            src=Path(td)/"cut.nc"; src.write_text(self.source)
+            out=Path(td)/"air.nc"
+            cmd=[sys.executable,str(ROOT/"tools/generate_aircut.py"),str(src),str(out),"--fixture",str(FIXTURE)]
+            rejected=subprocess.run(cmd+["--z-offset-mm","3"],capture_output=True,text=True)
+            self.assertNotEqual(rejected.returncode,0)
+            self.assertFalse(out.exists())
+            result=subprocess.run(cmd,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn("raised by 3.1 mm",out.read_text())
+            self.assertTrue(validate(out.read_text(),Limits(fixture=self.fixture),air_offset=3.1).passed)
+
     def test_cli_create_no_overwrite_and_independent_validation(self):
         with tempfile.TemporaryDirectory() as td:
             src = Path(td)/"cut.nc"; src.write_text(self.source)
             out = Path(td)/"air.nc"
             cmd=[sys.executable,str(ROOT/"tools/generate_aircut.py"),str(src),str(out),
                  "--fixture",str(FIXTURE),"--tab-plan",str(PLAN),"--require-tabs",
-                 "--machine-snapshot",str(SNAPSHOT),"--require-machine"]
+                 "--machine-snapshot",str(SNAPSHOT),"--require-machine","--overcut-mm","0.1"]
             def run(cmd):
                 return subprocess.run(cmd,capture_output=True,text=True)
             r=run(cmd)
@@ -157,7 +170,7 @@ class AirCutTests(unittest.TestCase):
             self.assertEqual(run(cmd).returncode,0)
             validator=[sys.executable,str(ROOT/"tools/validate_gcode.py"),str(out),
                        "--fixture",str(FIXTURE),"--require-fixture",
-                       "--air-cut-offset-mm","3","--machine-snapshot",str(SNAPSHOT),
+                       "--air-cut-offset-mm","3","--overcut-mm","0.1","--machine-snapshot",str(SNAPSHOT),
                        "--require-machine","--json"]
             r=run(validator)
             self.assertEqual(r.returncode,0,r.stderr)

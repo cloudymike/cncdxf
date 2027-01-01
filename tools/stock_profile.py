@@ -2,7 +2,7 @@
 from decimal import Decimal, InvalidOperation, ROUND_CEILING
 
 DEFAULT_THICKNESS_MM = "1.9"
-DEFAULT_OVERCUT_MM = "0.1"
+DEFAULT_OVERCUT_MM = "0.2"
 
 
 def _dimension(value, name):
