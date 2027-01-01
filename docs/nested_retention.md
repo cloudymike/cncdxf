@@ -36,6 +36,9 @@ Fixed profile: 100 × 100 mm stock, 75 × 75 mm centered envelope,
 -0.5/-1/-1.5/-2 mm, XY/Z 250/40 mm/min, 10000 RPM, +12 mm retract.
 The plan rejects a changed source, material/tool, geometry transform
 or envelope; future designs need their own explicit reviewed plan.
+Only the exact reference frame supports an explicit experimental 0.2 mm
+overcut, five passes and three deep raised traversals per tab;
+see [Frame Test 02](frame_test02.md). The default remains 0.1 mm.
 
 ## Generate a review package (never cut this file)
 

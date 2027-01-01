@@ -3,6 +3,7 @@
 Not a general tab planner or physical strength assessment. No G-code synthesis.
 """
 from dataclasses import dataclass
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -12,6 +13,18 @@ from prepare_dxf import read_contours, render, geometry, edges, distance, inside
 from validate_gcode import parse_line
 
 DEPTHS=(-0.5,-1.0,-1.5,-2.0)
+EXPERIMENT_DEPTHS=DEPTHS+(-2.1,)
+
+
+def depths_for_overcut(overcut_mm):
+    """Only two explicitly reviewed profiles; no arbitrary depth expansion."""
+    value=Decimal(str(overcut_mm))
+    if value == Decimal("0.1"):
+        return DEPTHS
+    if value == Decimal("0.2"):
+        return EXPERIMENT_DEPTHS
+    raise ValueError("Nested retention accepts only 0.1 or experimental 0.2 mm overcut")
+
 STOCK=1.9
 DIAMETER=1.6
 TAB_Z=-1.4
@@ -228,10 +241,11 @@ def check_pass(loop,target,depth):
     return widths
 
 
-def screen(code, plan):
+def screen(code, plan, *, overcut_mm="0.1"):
     """Strict static checks of all compensated closed passes and deep tab traverses."""
     report={"plan_id":plan.name,"passed":False,"contours":[],"issues":[]}
     try:
+        depths=depths_for_overcut(overcut_mm)
         observed=groups(code)
         if len(observed)!=len(plan.targets):
             raise ValueError("Missing or extra cutting contour")
@@ -243,13 +257,13 @@ def screen(code, plan):
             if target.role=="INSIDE" and outer_seen:
                 raise ValueError("Interior cut after exterior")
             outer_seen |= target.role=="OUTSIDE"
-            if len(loops)!=len(DEPTHS):
+            if len(loops)!=len(depths):
                 raise ValueError(f"{target.name}: wrong pass count")
             for p,z in vertical:
                 if z<TAB_Z-Z_TOL and any(in_box(p,tab.box,-XY_TOL) for tab in target.tabs):
                     raise ValueError(f"{target.name}: vertical cut breaches tab")
             widths={tab.name:[] for tab in target.tabs}
-            for loop,depth in zip(loops,DEPTHS):
+            for loop,depth in zip(loops,depths):
                 for name,width in check_pass(loop,target,depth).items():
                     widths[name].append(width)
             report["contours"].append({"name":target.name,"role":target.role,"passes":len(loops),
