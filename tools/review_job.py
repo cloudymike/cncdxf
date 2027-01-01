@@ -17,7 +17,7 @@ from machine_travel import load_snapshot
 from prepare_dxf import read_contours, prepare, render
 from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM
 from validate_gcode import Limits, validate, Finding
-from nested_retention import load_plan as load_nested_plan, render_breaks, screen as screen_nested
+from nested_retention import load_plan as load_nested_plan, render_breaks, screen as screen_nested, depths_for_overcut
 
 WARNING = ("REVIEW ONLY — NOT APPROVED FOR MACHINING. No retention tabs; "
            "plan retention of the part and all internal waste before any cut.")
@@ -73,13 +73,19 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
         plan = None
         plan_copy = None
         if nested_tab_plan is not None:
-            if (float(profile.stock_thickness_mm), float(profile.overcut_mm),
-                    profile.tool_diameter_mm, tuple(stock), tuple(envelope)) != (1.9,0.1,1.6,(100,100),(75,75)):
+            if (float(profile.stock_thickness_mm),
+                    profile.tool_diameter_mm, tuple(stock), tuple(envelope)) != (1.9,1.6,(100,100),(75,75)):
                 raise ValueError("Nested retention requires fixed reference stock/tool/profile")
             if abs(prep["scale"]-1)>1e-9 or any(abs(v)>1e-9 for v in prep["translation_mm"]):
                 raise ValueError("Nested tab plan cannot be translated or resized")
             plan_copy=work/"nested_tab_plan.json"
             shutil.copyfile(nested_tab_plan,plan_copy)
+            depths_for_overcut(profile.overcut_mm)
+            if float(profile.overcut_mm)==0.2:
+                root=Path(__file__).resolve().parents[1]
+                if (src.read_bytes()!=(root/"designs/examples/05_decorative_frame.dxf").read_bytes()
+                        or plan_copy.read_bytes()!=(root/"config/tabs/05_decorative_frame_nested.json").read_bytes()):
+                    raise ValueError("Experimental 0.2 mm overcut requires exact reference frame and plan")
             plan=load_nested_plan(plan_copy,src)
         prepared = work/"prepared_review.dxf"
         prepared.write_text(render_breaks(ordered,plan) if plan else render(ordered), encoding="ascii")
@@ -108,7 +114,7 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
                     validation.errors.append(Finding(0,"Compensated cutting bounds differ from nominal exterior by >0.04 mm"))
         retention = None
         if plan:
-            retention = screen_nested(code,plan) if validation.passed else {
+            retention = screen_nested(code,plan,overcut_mm=profile.overcut_mm) if validation.passed else {
                 "plan_id":plan.name,"passed":False,"issues":["Static screen failed; retention not evaluated"]}
             if not retention["passed"]:
                 validation.errors.append(Finding(0,"Nested retention check failed: "+"; ".join(retention["issues"])))

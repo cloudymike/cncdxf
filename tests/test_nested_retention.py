@@ -19,7 +19,7 @@ PLAN=ROOT/"config/tabs/05_decorative_frame_nested.json"
 FIXTURE=ROOT/"config/fixtures/job-measured-height-aware.json"
 
 
-def synthetic(inside_first=True, bad_tab=False, no_tabs=False, missing_pass=False):
+def synthetic(inside_first=True, bad_tab=False, no_tabs=False, missing_pass=False, depths=DEPTHS):
     """Known nominal compensated rounded frame, independently defined from CAD dimensions."""
     lines=["G21 G90 G17 G40 G54 G94 M5","G0 Z12","(Tool 1)","S10000"]
     order=[(26.3,73.7,29.5,70.5),(11.7,88.3,18.5,81.5)]
@@ -28,7 +28,7 @@ def synthetic(inside_first=True, bad_tab=False, no_tabs=False, missing_pass=Fals
     for lo,hi,c0,c1 in order:
         r=c0-lo
         lines.extend([f"G0 X{lo} Y{c0}","M3","G4 P2","G0 Z1"])
-        for depth in DEPTHS[:-1] if missing_pass else DEPTHS:
+        for depth in depths[:-1] if missing_pass else depths:
             lines.append(f"G1 Z{depth} F40")
             for a,b,ij,axis,constant,start,stop in (
                 ((lo,c0),(c0,lo),(r,0),"X",lo,c0,c1),
