@@ -17,6 +17,34 @@ A profile can supply stock thickness, overcut and cutter diameter; explicit
 flags override individual fields (see [material profiles](material_profiles.md)).
 `--fit` only scales down, while `--center` translates independently.
 
+## Terminal output and detailed evidence
+
+The `prepare`, `air` and `cut` commands now display a human-readable summary
+by default: tool/depth, paths, nominal validation status, fixture/travel status,
+retention status, errors and warnings. Identical findings shared by the cutting
+and air screen are listed once with both stage names. No validation is skipped.
+The original detailed JSON is still saved in the same files:
+
+- `review.json`: preparation report.
+- `start.json` and `air_preflight/screen.json`: pre-air snapshot and preflight.
+- `end.json` and `cut_preflight.json`: post-air snapshot and final preflight.
+
+For full JSON on stdout, add `--json` **before running the phase**. This preserves
+the previous output format for scripts and debugging; warnings and exceptions
+on stderr and exit statuses are unchanged. For an already generated report,
+read its saved JSON rather than repeating a command that refuses overwrites.
+The standalone `review_job.py`, `frame_test.py` and `cnc_job.py snapshot` output
+formats remain unchanged.
+
+Nested retention is a separate nominal cutting-program check. When that
+check passed, the summary clarifies the general validator's "No retention tab
+plan supplied" warning: its own tab-plan check did not run, but the independent
+nested screen did. The full JSON retains the original warning. For unplanned or
+failed retention, no passing claim is made. Neither check proves real-world
+retention strength or tab survival. A summary PASS is never machining approval.
+
+## Job preparation
+
 Preparation remains review-only for arbitrary supported DXFs. **Air/cut preflight is currently restricted
 to the exact reference frame or lantern window and matching plan**. See [decorative trials](decorative_trials.md). Other designs use their individual
 review procedures until retention support is validated.
