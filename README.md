@@ -8,6 +8,8 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Project goals and acceptance criteria](GOALS.md) — decorative crafts, ±0.2 mm and 75 mm target envelope
 - [Practical design guidelines](docs/design_guidelines.md)
 - [External design and license policy](designs/external/README.md)
+- [Local Codex development guide](docs/local_development.md) — optional development/testing workflow
+- [Development status and handover](docs/development_status.md) — current baseline and next investigations
 
 - [Software installation, configuration and backup restoration](docs/software_setup.md)
 - [Isolated DXF2GCODE batch exports and integration testing](docs/batch_dxf2gcode.md)
