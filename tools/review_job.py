@@ -85,6 +85,8 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
                 if reference_pair(digest(src), plan_copy.read_bytes()) is None:
                     raise ValueError("0.2 mm nested retention requires an exact reference design and plan; legacy plans require explicit 0.1 mm")
             plan=load_nested_plan(plan_copy,src)
+            if plan.tab_thickness_mm != 0.5 and (float(profile.overcut_mm)!=0.2 or reference_pair(digest(src), plan_copy.read_bytes()) is None):
+                raise ValueError("Experimental thicker tabs require exact reference design and plan with 0.2 mm overcut")
         prepared = work/"prepared_review.dxf"
         prepared.write_text(render_breaks(ordered,plan) if plan else render(ordered), encoding="ascii")
         nc = work/"UNAPPROVED_review.nc"
