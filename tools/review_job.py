@@ -11,11 +11,10 @@ import shutil
 import sys
 import tempfile
 
-from batch_dxf2gcode import ReviewProfile, export_review
+from batch_dxf2gcode import ReviewProfile, export_review, add_profile_arguments, selected_profile
 from fixture_geometry import load_fixture
 from machine_travel import load_snapshot
 from prepare_dxf import read_contours, prepare, render
-from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM
 from validate_gcode import Limits, validate, Finding
 from nested_retention import load_plan as load_nested_plan, render_breaks, screen as screen_nested, depths_for_overcut
 
@@ -85,7 +84,7 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
                 root=Path(__file__).resolve().parents[1]
                 if (src.read_bytes()!=(root/"designs/examples/05_decorative_frame.dxf").read_bytes()
                         or plan_copy.read_bytes()!=(root/"config/tabs/05_decorative_frame_nested.json").read_bytes()):
-                    raise ValueError("Experimental 0.2 mm overcut requires exact reference frame and plan")
+                    raise ValueError("0.2 mm nested retention requires exact reference frame and plan; other supported legacy plans require explicit 0.1 mm")
             plan=load_nested_plan(plan_copy,src)
         prepared = work/"prepared_review.dxf"
         prepared.write_text(render_breaks(ordered,plan) if plan else render(ordered), encoding="ascii")
@@ -182,13 +181,11 @@ def main(argv=None):
     parser.add_argument("--envelope",nargs=2,type=float,default=(75,75),metavar=("WIDTH","HEIGHT"))
     parser.add_argument("--center",action="store_true")
     parser.add_argument("--fit",action="store_true")
-    parser.add_argument("--stock-thickness-mm",default=DEFAULT_THICKNESS_MM)
-    parser.add_argument("--overcut-mm",default=DEFAULT_OVERCUT_MM)
-    parser.add_argument("--tool-diameter-mm",type=float,default=1.6)
+    add_profile_arguments(parser)
     parser.add_argument("--timeout",type=int,default=60)
     args=parser.parse_args(argv)
     try:
-        profile=ReviewProfile(args.stock_thickness_mm,args.overcut_mm,args.tool_diameter_mm)
+        profile=selected_profile(args)
         report=run_review(args.source,args.output_dir,fixture_path=args.fixture,
                           snapshot_path=args.machine_snapshot,stock=args.stock,envelope=args.envelope,
                           center=args.center,fit=args.fit,profile=profile,timeout=args.timeout,nested_tab_plan=args.nested_tab_plan)

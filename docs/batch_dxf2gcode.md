@@ -48,9 +48,9 @@ nonzero exit, missing output or wrong provenance are errors. Native CAM
 logs are printed. Temporary files are cleaned up after each invocation.
 The source and destination are not installed as CAM profiles.
 
-This baseline uses the existing proposed 1.9 mm stock + 0.1 mm overcut
+This baseline uses the existing proposed 1.9 mm stock + 0.2 mm overcut
 profile: 1.6 mm default tool, 10000 RPM, 250/40 mm/min, -0.5 mm slice,
--2.0 mm final, +12 mm retract, software compensation capability enabled
+-2.1 mm final, +12 mm retract, software compensation capability enabled
 but automatic compensation OFF; no route optimization requested.
 Parameterized DXF layers can change settings, so independently review each
 actual export. A review annotation is added; it is a comment, not an
@@ -96,3 +96,5 @@ available for selecting compensation sides, order and unusual designs.
 See [review workflow](review_workflow.md) for the new optional orchestration
 command. Its explicit stock-depth and tool-diameter parameters affect only
 the disposable profile, not the baseline standalone CLI or live settings.
+
+For new jobs use the [reusable material profiles](material_profiles.md) and override stock thickness, overcut or tool diameter explicitly when needed. Historical compensation geometry CI pins the earlier 0.1 mm profile to preserve its four-pass baseline.

@@ -34,7 +34,7 @@ class FrameOvercutTests(unittest.TestCase):
                 return "synthetic"
             with patch("review_job.export_review",side_effect=fake_cam):
                 report=run_review(SOURCE,output,fixture_path=FIXTURE,nested_tab_plan=PLAN,
-                                  profile=ReviewProfile("1.9","0.2",1.6))
+                                  profile=ReviewProfile())
             self.assertEqual(report["status"],"static_screen_passed",report)
             snapshot=dict(schema_version=1,captured_on="2026-12-31",units="mm",
                           controller_state="Idle",coordinate_system="G54",bounds_status="nominal-unverified",

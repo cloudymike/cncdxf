@@ -79,14 +79,13 @@ for the example; these paths are examples, not commands to send to GRBL:
 python3 tools/generate_aircut.py \
   gcode/calibration/cubiko_square_20mm_tabs_test01.nc \
   gcode/calibration/cubiko_square_20mm_tabs_test01_aircut.nc \
-  --z-offset-mm 3 \
+  --z-offset-mm 3 --overcut-mm 0.1 \
   --fixture config/fixtures/job-measured.json \
   --tab-plan config/tabs/square_20mm_four_tabs.json --require-tabs \
   --machine-snapshot config/grbl/aircut_session_2026-12-29.json --require-machine
 ```
 
-The generator requires a measured fixture and the repository's default
-experimental cutting profile. It screens the original before transforming;
+The generator requires a measured fixture and a matching source depth profile (the default or explicit stock/overcut flags). It screens the original before transforming;
 if a tab plan is supplied the original must pass it. It screens the result
 again with translated max Z/retract/minimum clearance; offset must leave
 at least +1 mm at the profile minimum and max work Z must be <=39 mm.
@@ -112,7 +111,7 @@ CAM configuration, and no generated NC is committed.
 python3 tools/validate_gcode.py \
   gcode/calibration/cubiko_square_20mm_tabs_test01_aircut.nc \
   --fixture config/fixtures/job-measured.json --require-fixture \
-  --air-cut-offset-mm 3 \
+  --air-cut-offset-mm 3 --overcut-mm 0.1 \
   --machine-snapshot config/grbl/aircut_session_2026-12-29.json --require-machine
 ```
 
@@ -148,3 +147,5 @@ physical PASS is implied by CI or this documentation.
 References: [GRBL status / coordinate relation](https://github.com/gnea/grbl/blob/master/doc/markdown/interface.md),
 [GRBL read-only snapshot commands](https://github.com/gnea/grbl/blob/master/doc/markdown/commands.md).
 These describe upstream GRBL, not proof of the Cubiko fork's behavior.
+
+For the new default -2.1 mm depth, the generic air-copy CLI derives +3.1 mm offset unless explicitly supplied. Historic +3 mm examples use explicit 0.1 mm overcut. For other depths pass measured stock thickness and overcut to both generator and validator. Never reduce clearance to force a pass.

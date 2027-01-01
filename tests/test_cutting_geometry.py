@@ -60,7 +60,7 @@ class GeometryTests(unittest.TestCase):
     def test_air_and_plunge_only_no_geometry(self):
         src=HEAD.replace('M3','M5').replace('S10000','S0').replace('Z12','Z15').replace('Z1\n','Z4\n')
         src+='G1 Z1 F40\nG1 X40 Y40 F250\nG0 Z15\nM5 M2\n'
-        r=validate(src,air_offset=3)
+        r=validate(src,Limits(min_z=-2.0),air_offset=3)
         self.assertTrue(r.passed,r.errors)
         self.assertIsNone(r.cutting_geometry)
         r=validate(HEAD+'G1 Z-1 F40\n'+TAIL)

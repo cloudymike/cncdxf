@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from run_compensation_experiment import ROOT, findings, rewrite_entities
-from batch_dxf2gcode import export_review
+from batch_dxf2gcode import export_review, ReviewProfile
 from fixture_geometry import load_fixture
 from nested_contour_preparation import prepare_entities
 from test_decorative_examples import parse
@@ -28,7 +28,7 @@ def main():
                     dxf = work/f"{case}-{variant}.dxf"
                     nc = dxf.with_suffix(".nc")
                     rewrite_entities(source, dxf, prepare_entities(parse(source), inside_first=inner))
-                    export_review(dxf, nc, automatic_compensation=True)
+                    export_review(dxf, nc, automatic_compensation=True, review_profile=ReviewProfile("1.9","0.1",1.6))
                     # Compare against unchanged, separately labeled CAD; not the
                     # candidate's neutral-layer data or comments in the NC.
                     row.update(findings(nc.read_text(), source, None, True, limits))

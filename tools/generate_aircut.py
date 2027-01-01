@@ -13,6 +13,7 @@ from fixture_geometry import load_fixture
 from machine_travel import load_snapshot
 from retention_tabs import load_plan
 from validate_gcode import Limits, parse_line, validate
+from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock
 
 
 def number(value):
@@ -79,7 +80,9 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path)
     p.add_argument("output", type=Path, help="New file (never overwrites an existing path)")
-    p.add_argument("--z-offset-mm", type=float, default=3.0)
+    p.add_argument("--z-offset-mm", type=float, help="default: at least 1 mm above stock at permitted deepest Z")
+    p.add_argument("--stock-thickness-mm", default=DEFAULT_THICKNESS_MM)
+    p.add_argument("--overcut-mm", default=DEFAULT_OVERCUT_MM)
     p.add_argument("--fixture", type=Path, required=True)
     p.add_argument("--tab-plan", type=Path)
     p.add_argument("--require-tabs", action="store_true")
@@ -96,8 +99,10 @@ def main(argv=None):
         fixture = load_fixture(a.fixture)
         plan = load_plan(a.tab_plan) if a.tab_plan else None
         machine = load_snapshot(a.machine_snapshot) if a.machine_snapshot else None
+        final_z = final_z_for_stock(a.stock_thickness_mm, a.overcut_mm)
+        offset = float(Decimal("1") - final_z) if a.z_offset_mm is None else a.z_offset_mm
         text, original, screened = generate(a.source.read_text(encoding="utf-8-sig"),
-            a.z_offset_mm, Limits(fixture=fixture), plan, machine)
+            offset, Limits(fixture=fixture,min_z=float(final_z)), plan, machine)
         write_new(a.output, text)
     except (OSError, ValueError, TypeError, OverflowError) as exc:
         p.exit(2, f"Air cut not generated: {exc}\n")
