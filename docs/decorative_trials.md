@@ -87,3 +87,23 @@ investing in generalized retention algorithms. For successful physical
 trials record measured dimensions against ±0.2 mm, through-cut, tab
 strength, edge quality, groove acceptability and time. Keep one tool
 for the whole design where practical.
+
+## First native trial (2027-01-01)
+
+[CI run 53145418507](https://github.com/cloudymike/cncdxf/actions/runs/53145418507)
+produced the following experimental evidence (no physical cut):
+
+- Lantern: strict nested screen passed on all four contours, five passes each,
+  all ten tabs with three deep traverses, 2.04 mm nominal width and 0.5 mm
+  nominal thickness. Independent geometry showed zero box error, at most
+  0.0092 mm signed offset error, and correct interior-before-exterior order.
+  Its independent regression initially rejected the fifth pass because it
+  expected the legacy four-pass profile. The test now explicitly requires the
+  five-pass profile; all geometric thresholds are unchanged.
+- Flower: rejected, `interior-1: compensated bounds mismatch`.
+- Butterfly: rejected, `interior-4: compensated bounds mismatch`.
+
+The circular-opening candidates published no package. Together with the
+previous ornament result, these are concrete reasons to investigate native
+circular BREAKS behavior before attempting physically cut circular waste
+retention. Do not treat a rejected experiment as machining readiness.

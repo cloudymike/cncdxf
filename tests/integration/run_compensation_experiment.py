@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/"tools"), str(ROOT/"tests")]
 from batch_dxf2gcode import export_review, ReviewProfile
-from compensation_geometry import RADIUS, evaluate, reference
+from compensation_geometry import DEPTHS, RADIUS, evaluate, reference
 from fixture_geometry import load_fixture
 from retention_tabs import load_plan
 from test_decorative_examples import parse, val
@@ -73,7 +73,7 @@ def cases(work):
     ]
 
 
-def findings(code, source, plan, on, limits):
+def findings(code, source, plan, on, limits, *, expected_depths=DEPTHS):
     screen = validate(code,limits)
     # Keep syntax/fixture screen independent from experimental geometry results.
     row = {"screen_pass":screen.passed,
@@ -83,7 +83,7 @@ def findings(code, source, plan, on, limits):
     if not screen.passed:
         return row
     try:
-        row.update(evaluate(code,reference(parse(source)),RADIUS if on else 0))
+        row.update(evaluate(code,reference(parse(source)),RADIUS if on else 0, expected_depths=expected_depths))
     except ValueError as exc:
         row["issues"] = [str(exc)]
     if plan and on:

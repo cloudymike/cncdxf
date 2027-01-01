@@ -41,7 +41,8 @@ class DecorativeNestedNative(unittest.TestCase):
                 self.assertTrue(all(t["deep_traverses"] == 3 for c in retained for t in c["tabs"]))
                 self.assertFalse(report["machining_approved"])
                 geometric = findings((job / "UNAPPROVED_review.nc").read_text(), source, None, True,
-                    Limits(fixture=load_fixture(fixture), min_z=-2.1))
+                    Limits(fixture=load_fixture(fixture), min_z=-2.1),
+                    expected_depths=(-0.5, -1.0, -1.5, -2.0, -2.1))
                 self.assertTrue(geometric["geometry_pass"], geometric)
                 self.assertTrue(geometric["inside_before_outside"], geometric)
                 if name == "07_lantern_window":

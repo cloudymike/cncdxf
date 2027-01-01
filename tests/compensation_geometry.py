@@ -141,7 +141,7 @@ def compare_loop(loop, ref, offset):
     return max_error,box_error,reverse
 
 
-def evaluate(code, refs, offset):
+def evaluate(code, refs, offset, *, expected_depths=DEPTHS):
     """Identify contour correspondence, then evaluate every pass, not global bounds."""
     groups = cutting_contours(code)
     issues = []
@@ -165,8 +165,8 @@ def evaluate(code, refs, offset):
         depths = [min(loop.depths) for loop in loops]
         errors = [compare_loop(loop,ref,offset) for loop in loops]
         signed, box, coverage = map(max, zip(*errors))
-        ok = (len(depths) == len(DEPTHS)
-              and all(abs(a-b)<1e-6 for a,b in zip(depths,DEPTHS))
+        ok = (len(depths) == len(expected_depths)
+              and all(abs(a-b)<1e-6 for a,b in zip(depths,expected_depths))
               and signed <= TOL and box <= TOL and coverage <= offset+TOL)
         if not ok:
             issues.append(f"Contour {index+1} ({ref.layer}) geometry/depth differs")
