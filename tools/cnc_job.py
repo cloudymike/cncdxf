@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline job front end: prepare review, parse pasted GRBL state, screen air/cut.
 Never connects to a machine or authorizes motion. Final phases support only
-the existing exact reference-frame retention workflow.
+the exact reference frame and lantern retention workflows.
 """
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__,
         epilog="Use %(prog)s COMMAND --help for command options.\n"
-               "Example sequence (reference frame only): prepare, air, cut.\n"
+               "Example sequence (reference frame or lantern): prepare, air, cut.\n"
                "Air and cut require fresh pasted UGS reports; no command sends G-code.",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="phase", required=True, title="commands",
@@ -120,7 +120,7 @@ def main(argv=None):
     for phase in ("air", "cut"):
         p = sub.add_parser(
             phase, help=f"capture fresh snapshot and screen frame {phase} preflight",
-            description=f"Offline {phase} preflight for the exact reference frame and plan; "
+            description=f"Offline {phase} preflight for the exact reference frame or lantern and its plan; "
                         "never machining approval.")
         p.add_argument("job", type=Path, metavar="JOB", help="existing reviewed job directory")
         p.add_argument("--fixture", required=True, type=Path, metavar="JSON",

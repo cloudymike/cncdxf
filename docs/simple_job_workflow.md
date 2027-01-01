@@ -18,7 +18,7 @@ flags override individual fields (see [material profiles](material_profiles.md))
 `--fit` only scales down, while `--center` translates independently.
 
 Preparation remains review-only for arbitrary supported DXFs. **Air/cut preflight is currently restricted
-to the exact reference frame and plan**. Other designs use their individual
+to the exact reference frame or lantern window and matching plan**. See [decorative trials](decorative_trials.md). Other designs use their individual
 review procedures until retention support is validated.
 
 From repository root, native dependencies installed:
@@ -44,7 +44,7 @@ Or use `--console /path/to/copied-console.txt`. Never paste commands
 into the shell itself. It requires a single Idle MPos status with FS:0,0,
 G54, zero G92/TLO and supported modal state; ambiguous reports are rejected.
 Creates `start.json` exclusively, uses local date unless `--captured-on`
-is supplied, then delegates the established frame preflight. Nominal machine
+is supplied, then delegates the established nested preflight. Nominal machine
 bounds stay unverified. The optional standalone `snapshot OUTPUT` command
 parses the same input without generating G-code.
 

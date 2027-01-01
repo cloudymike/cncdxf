@@ -116,4 +116,4 @@ per-contour retention and geometry screen. With no plan the original
 untabbed behavior remains unchanged. See [nested retention](nested_retention.md)
 for limitations and reproduction; all packages remain unapproved.
 
-The 0.2 mm default nested profile is restricted to the exact reference frame and plan; other supported legacy nested candidates require explicit 0.1 mm. See [Frame Test 02](frame_test02.md) and [material profiles](material_profiles.md).
+The 0.2 mm default nested profile is restricted to exact repository design/plan pairs (frame and [decorative trials](decorative_trials.md)); other supported legacy nested candidates require explicit 0.1 mm. See [Frame Test 02](frame_test02.md) and [material profiles](material_profiles.md).

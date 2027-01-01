@@ -1,0 +1,89 @@
+# Next decorative trials — learn from real cuts early
+
+The frame has now demonstrated a nested-cut process. Instead of building
+a general CAD repair, arbitrary tab placement, pocketing or machine-control
+system first, exercise the existing workflow on three progressively more
+demanding drawings. All are original repository geometry; none uses a
+downloaded or restricted DXF.
+
+| Candidate | Design size (mm) | Opening retention | Outside retention | Goal |
+|---|---|---|---|---|
+| 07 lantern window | 75 × 75 | 3 rounded openings, 2 opposing straight tabs each | 4 straight tabs | First multi-slug physical trial if native checks pass |
+| 03 flower | 75 × 66.38 | 1 circle, 2 opposing curved tabs | 4 slanted straight tab regions | Expose curved BREAKS and concave offset problems |
+| 04 butterfly | 75 × 54.20 | 4 circles, 2 opposing curved tabs each | 4 broad wing regions | Expose small holes and multiple slugs |
+| 06 ornament | Ø75 | Existing 8 circular holes | Existing plan | Prior arc experiment rejected; keep as stretch goal |
+
+The lantern is a new stylized window ornament with 46 × 17 mm upper
+opening and two 20 × 26 mm lower openings; nominal minimum web between
+separate contours is 8 mm. Openings have 4/5 mm radii and the outside
+corners 12 mm. Its tabs use the same proposed 3.64 mm tool-center span
+and -1.4 mm tab Z as the reference frame (about 2.04 mm width, nominal
+0.5 mm thickness). Two tabs per inner slug are a new experiment, not
+proven physical strength. Visually inspect each slug and do not cut
+if retention is questionable. Curved/slanted plan regions are explicit
+geometry proposals; the actual compensated path and traverses decide
+whether a package can be published.
+
+## Run the existing process
+
+For the next physical candidate, review the original
+[lantern DXF](../designs/examples/07_lantern_window.dxf) and
+[plan](../config/tabs/07_lantern_window_nested.json). Use the measured,
+unchanged fixture, actual tool, stock and backing only if still applicable.
+
+```sh
+mkdir -p projects/reviews
+fixture=config/fixtures/job-measured-height-aware.json
+job=projects/reviews/lantern_test01
+python3 tools/cnc_job.py prepare designs/examples/07_lantern_window.dxf \
+    --fixture "$fixture" \
+    --nested-tab-plan config/tabs/07_lantern_window_nested.json \
+    --output-dir "$job"
+```
+
+This uses 1.9 mm stock, 0.2 mm overcut, -2.1 mm final target,
+0.5 mm stepdown (5 passes), 1.6 mm tool, 250/40 mm/min XY/Z,
+10000 RPM and 12 mm retract. Exact DXF and plan bytes are required;
+the plan cannot be scaled or translated. Review only; a passing
+screen does not authorize movement. If rejected, record the reason
+and do not try to force a pass by changing checker tolerances.
+
+For a passing lantern review, the existing `cnc_job.py air` and
+`cnc_job.py cut` phases can be used with the same fresh, pasted UGS
+snapshots as the frame. See [simple workflow](simple_job_workflow.md).
+The historical air filename is still `air_preflight/frame_aircut.nc`
+inside this **lantern** job directory. Check the job path and exact file
+before loading UGS. All existing checks (hashes, current G54, zero G92
+and TLO, physical preflight and supervised air cut) remain unchanged.
+No automatic controller actions are added. Verify all three retained
+slugs, no movement or interference, arcs and cut order; stop whenever
+a part or waste could become loose. Preflight is not an authorization
+to machine. Record dimensions, tabs, backing, through-cut and edge
+quality only after operator-observed physical results.
+
+## Earlier failure discovery, not general automation
+
+Run the same prepare command with the flower or butterfly DXF and
+its matching `03_flower_nested.json` or `04_butterfly_nested.json`
+in a fresh review directory. These remain **review-only** even if the
+native static screen passes; their curved-tab results need independent
+review before expanding physical preflight support. The older ornament
+plan still requires explicit 0.1 mm for its historic experiment.
+
+CI runs real DXF2GCODE with each new plan, logging
+`DECORATIVE_NESTED_RESULT`. Lantern is expected to pass all existing
+checks, including independent compensation/order and synthetic
+air/cut preflight. For flower and butterfly a specific static rejection
+is an informative experimental result only if no package is published;
+a successful candidate must satisfy all the same strict geometry,
+depth and nominal retention checks. Export execution errors fail CI.
+No checker tolerance is loosened. The independent untabbed CAM
+regression also includes the lantern. None of those tests proves
+actual physical retention, surface flatness, dimensions or clearance.
+
+After CI, prioritize the first lantern cut and inspect the actual
+flower/butterfly findings. Fix the **observed** failure, if any, before
+investing in generalized retention algorithms. For successful physical
+trials record measured dimensions against ±0.2 mm, through-cut, tab
+strength, edge quality, groove acceptability and time. Keep one tool
+for the whole design where practical.

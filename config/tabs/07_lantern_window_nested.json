@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "plan_id": "07_lantern_window-nested-experimental",
+  "source_sha256": "e4fb79eafe30e22b0c692720a362efd394d0694874e287dde0678ae7a9790a8c",
+  "targets": [
+    {
+      "name": "exterior",
+      "role": "OUTSIDE",
+      "tabs": [
+        {
+          "name": "exterior-west",
+          "box_mm": [
+            9.5,
+            48.18,
+            15.5,
+            51.82
+          ]
+        },
+        {
+          "name": "exterior-east",
+          "box_mm": [
+            84.5,
+            48.18,
+            90.5,
+            51.82
+          ]
+        },
+        {
+          "name": "exterior-south",
+          "box_mm": [
+            48.18,
+            9.5,
+            51.82,
+            15.5
+          ]
+        },
+        {
+          "name": "exterior-north",
+          "box_mm": [
+            48.18,
+            84.5,
+            51.82,
+            90.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "upper-window",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "upper-south",
+          "box_mm": [
+            48.18,
+            56,
+            51.82,
+            62
+          ]
+        },
+        {
+          "name": "upper-north",
+          "box_mm": [
+            48.18,
+            73,
+            51.82,
+            79
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lower-left",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "lower-left-west",
+          "box_mm": [
+            21,
+            36.18,
+            27,
+            39.82
+          ]
+        },
+        {
+          "name": "lower-left-east",
+          "box_mm": [
+            41,
+            36.18,
+            47,
+            39.82
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lower-right",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "lower-right-west",
+          "box_mm": [
+            53,
+            36.18,
+            59,
+            39.82
+          ]
+        },
+        {
+          "name": "lower-right-east",
+          "box_mm": [
+            73,
+            36.18,
+            79,
+            39.82
+          ]
+        }
+      ]
+    }
+  ]
+}

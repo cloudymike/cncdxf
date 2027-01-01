@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline, fixed-reference frame preflight; never authorizes motion."""
+"""Offline, exact-reference nested design preflight; never authorizes motion."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ from pathlib import Path
 from fixture_geometry import load_fixture
 from generate_aircut import generate, write_new, require_pass
 from machine_travel import load_snapshot
+from nested_candidates import reference_pair
 from nested_retention import load_plan, screen, depths_for_overcut
 from validate_gcode import Limits, validate
 
@@ -52,16 +53,17 @@ def check(package, fixture_path, snapshot_path, phase):
         if digest(data) != report["artifacts"][name]["sha256"]:
             raise ValueError(f"Review artifact hash changed: {name}")
         artifacts[name] = data
-    if (report["source"]["sha256"] != digest(SOURCE.read_bytes()) or
-            artifacts["nested_tab_plan.json"] != PLAN.read_bytes()):
-        raise ValueError("Only the exact reference frame DXF and plan are supported")
+    pair = reference_pair(report["source"]["sha256"], artifacts["nested_tab_plan.json"], preflight=True)
+    if pair is None:
+        raise ValueError("Only the exact reference frame or lantern DXF and plan are supported")
+    source, plan = pair
     if artifacts["fixture.json"] != fixture_path.read_bytes():
         raise ValueError("Current fixture differs from review; regenerate package")
     # Bind the exact supported depth profile and air offset to the reviewed manifest.
     cam = report["cam"]
     profile = cam["profile"]
     if (float(profile["stock_thickness_mm"]), profile["tool_diameter_mm"]) != (1.9, 1.6):
-        raise ValueError("Expected reference frame stock/tool profile")
+        raise ValueError("Expected reference nested stock/tool profile")
     depths = depths_for_overcut(profile["overcut_mm"])
     final_z = depths[-1]
     if cam["final_z_mm"] != final_z or cam["stepdown_mm"] != 0.5 or cam["retract_mm"] != 12:
@@ -74,7 +76,7 @@ def check(package, fixture_path, snapshot_path, phase):
     snapshot_bytes = snapshot_path.read_bytes()
     code = artifacts[NC].decode("utf-8")
     limits = Limits(fixture=fixture, min_z=final_z)
-    retention = screen(code, load_plan(PLAN, SOURCE), overcut_mm=profile["overcut_mm"])
+    retention = screen(code, load_plan(plan, source), overcut_mm=profile["overcut_mm"])
     if not retention["passed"]:
         raise ValueError("Nested retention failed: " + "; ".join(retention["issues"]))
     original = validate(code, limits, machine=snapshot)

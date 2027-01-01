@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "plan_id": "04_butterfly-nested-experimental",
+  "source_sha256": "d73d25676bd11bc685b0943e607e613ea0f7a069cb351aa411d1cba3a32248d8",
+  "targets": [
+    {
+      "name": "exterior",
+      "role": "OUTSIDE",
+      "tabs": [
+        {
+          "name": "exterior-segment-3",
+          "box_mm": [
+            24.680493,
+            74.473733,
+            29.073438,
+            77.286258
+          ]
+        },
+        {
+          "name": "exterior-segment-13",
+          "box_mm": [
+            28.240438,
+            23.684336,
+            32.851859,
+            27.183866
+          ]
+        },
+        {
+          "name": "exterior-segment-19",
+          "box_mm": [
+            67.148141,
+            23.684336,
+            71.759562,
+            27.183866
+          ]
+        },
+        {
+          "name": "exterior-segment-29",
+          "box_mm": [
+            70.926562,
+            74.473733,
+            75.319507,
+            77.286258
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-1",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-1-west",
+          "box_mm": [
+            21.494325,
+            61.074438,
+            23.994325,
+            64.714438
+          ]
+        },
+        {
+          "name": "interior-1-east",
+          "box_mm": [
+            31.42426,
+            61.074438,
+            33.92426,
+            64.714438
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-2",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-2-west",
+          "box_mm": [
+            66.07574,
+            61.074438,
+            68.57574,
+            64.714438
+          ]
+        },
+        {
+          "name": "interior-2-east",
+          "box_mm": [
+            76.005675,
+            61.074438,
+            78.505675,
+            64.714438
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-3",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-3-west",
+          "box_mm": [
+            23.432648,
+            34.907085,
+            25.932648,
+            38.547085
+          ]
+        },
+        {
+          "name": "interior-3-east",
+          "box_mm": [
+            29.485937,
+            34.907085,
+            31.985937,
+            38.547085
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interior-4",
+      "role": "INSIDE",
+      "tabs": [
+        {
+          "name": "interior-4-west",
+          "box_mm": [
+            68.014063,
+            34.907085,
+            70.514063,
+            38.547085
+          ]
+        },
+        {
+          "name": "interior-4-east",
+          "box_mm": [
+            74.067352,
+            34.907085,
+            76.567352,
+            38.547085
+          ]
+        }
+      ]
+    }
+  ]
+}

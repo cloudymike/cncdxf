@@ -36,9 +36,7 @@ Fixed profile: 100 × 100 mm stock, 75 × 75 mm centered envelope,
 -0.5/-1/-1.5/-2 mm, XY/Z 250/40 mm/min, 10000 RPM, +12 mm retract.
 The plan rejects a changed source, material/tool, geometry transform
 or envelope; future designs need their own explicit reviewed plan.
-Only the exact reference frame supports an explicit experimental 0.2 mm
-overcut, five passes and three deep raised traversals per tab;
-see [Frame Test 02](frame_test02.md). The new-job default is 0.2 mm for the exact reference frame; explicitly select 0.1 mm for legacy candidate plans.
+The exact reference frame and three new [decorative trial pairs](decorative_trials.md) support the 0.2 mm review profile, five passes and three deep raised traversals per tab. See [Frame Test 02](frame_test02.md). Explicitly select 0.1 mm for legacy candidate plans. Flower and butterfly remain review-only; lantern and frame support offline air/cut preflight after a passing review.
 
 ## Generate a review package (never cut this file)
 
