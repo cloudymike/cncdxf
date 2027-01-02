@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import pocket_coupon as coupon
+from batch_dxf2gcode import continuous_export
 
 
 def synthetic():
@@ -57,6 +58,49 @@ class CouponTests(unittest.TestCase):
                          ("M5 M2", "M2"), ("M5 M2", "M5 M2\nM3")]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 coupon.screen_path(code.replace(old, new, 1), pockets)
+
+    def test_continuous_spindle(self):
+        original = synthetic()
+        code = continuous_export(original, coupon.PROFILE)
+        self.assertEqual(code.count("\nM3\n"), 1)
+        self.assertEqual(code.count("G4 P2"), 1)
+        self.assertTrue(code.endswith("G0 Z12\nM5\nG0 X0 Y0\nM5 M2\n"))
+        pockets = coupon.layout()
+        self.assertEqual(coupon.screen_path(code, pockets, "continuous")["spindle_cycles"], 1)
+        with self.assertRaises(ValueError):
+            coupon.screen_path(code, pockets)
+        limits = coupon.Limits(spindle_strategy="continuous")
+        self.assertTrue(coupon.validate(code, limits).passed)
+        self.assertFalse(coupon.validate(original, limits).passed)
+        for old, new in [("M3", ""), ("G4 P2", "G4 P1"), ("G4 P2", "G4 P2\nM3\nG4 P2"),
+                         ("G0 Z12\nG0 X", "G0 Z12\nM5\nG0 X"),
+                         ("G0 Z12\nG0 X", "G0 Z11\nG0 X"),
+                         ("G0 Z12\nM5", "M5\nG0 Z12"), ("M5\nG0 X0", "G0 X0"),
+                         ("M5 M2", "M2"), ("F250", "S9000\nF250"), ("F40", "M6\nF40")]:
+            bad = code.replace(old, new, 1)
+            with self.subTest(old=old, new=new):
+                self.assertNotEqual(code, bad)
+                self.assertFalse(coupon.validate(bad, limits).passed)
+                with self.assertRaises(ValueError):
+                    coupon.screen_path(bad, pockets, "continuous")
+
+    def test_unexpected_native_boundaries_rejected_before_conversion(self):
+        code = synthetic()
+        for old, new in [("M5\nG0 X", "G0 X"), ("M5\nG0 X", "M5\nM5\nG0 X"),
+                         ("M5\nG0 X", "M5\nS10000\nG0 X"), ("G4 P2", "G4 P1"),
+                         ("G0 Z12\nM5", "G0 Z11\nM5"), ("M5 M2", "M2")]:
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                continuous_export(code.replace(old, new, 1), coupon.PROFILE)
+        with self.assertRaises(ValueError):
+            coupon.Limits(spindle_strategy="auto")
+
+    def test_strategy_bound_to_review(self):
+        job = self.package()
+        path = job / "review.json"
+        for strategy in ("continuous", "unknown", None):
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), spindle_strategy=strategy)))
+            with self.subTest(strategy=strategy), self.assertRaises(ValueError):
+                coupon.check(job, "air")
 
     def package(self):
         tmp = tempfile.TemporaryDirectory()

@@ -15,6 +15,8 @@ import subprocess
 import tempfile
 
 from configure_cubiko_2024 import prepare, replace
+from spindle_strategy import STRATEGIES, check_strategy, shape_cycles
+from validate_gcode import Limits, parse_line, validate
 from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,10 +141,29 @@ def run_cam(command: list[str], work: Path, env: dict[str, str], timeout: int) -
         return log
 
 
+def continuous_export(code, profile):
+    """Only remove verified intermediate post/pre-shape commands."""
+    limits = Limits(min_z=float(profile.final_z))
+    original = validate(code, limits)
+    if not original.passed:
+        raise ValueError(f"Native export rejected: {original.errors[0].message}")
+    lines = code.splitlines(keepends=True)
+    blocks = [(n, words) for n, raw in enumerate(lines, 1)
+              if (words := parse_line(raw)[0])]
+    omit = shape_cycles(blocks, "per_shape")
+    result = "".join(raw for n, raw in enumerate(lines, 1) if n not in omit)
+    screened = validate(result, Limits(min_z=limits.min_z, spindle_strategy="continuous"))
+    if not screened.passed:
+        raise ValueError(f"Continuous export rejected: {screened.errors[0].message}")
+    return result
+
+
 def export_review(source: Path, destination: Path, *, timeout: int = 60,
                   automatic_compensation: bool = False,
-                  review_profile: ReviewProfile = ReviewProfile()) -> str:
+                  review_profile: ReviewProfile = ReviewProfile(),
+                  spindle_strategy: str = "per_shape") -> str:
     """Export a review path; experimental compensation is explicit and defaults OFF."""
+    check_strategy(spindle_strategy)
     source = source.expanduser().resolve(strict=True)
     destination = destination.expanduser().absolute()
     if source.suffix.lower() != ".dxf" or not source.is_file():
@@ -175,6 +196,8 @@ def export_review(source: Path, destination: Path, *, timeout: int = 60,
             raise RuntimeError("Export did not identify the Cubiko GRBL postprocessor")
         if "(Generated with: DXF2GCODE)" not in lines:
             raise RuntimeError("Export missing DXF2GCODE provenance")
+        if spindle_strategy == "continuous":
+            code = continuous_export(code, review_profile)
         # The user must explicitly validate the actual path; even a valid
         # untabbed or uncompensated path is not a safe machining program.
         with destination.open("x", encoding="utf-8") as out:
@@ -190,12 +213,13 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--experimental-auto-compensation", action="store_true",
                         help="enable automatic compensation only in the disposable review profile")
+    parser.add_argument("--spindle-strategy", choices=STRATEGIES, default="per_shape")
     add_profile_arguments(parser)
     args = parser.parse_args()
     try:
         log = export_review(args.source, args.destination, timeout=args.timeout,
                             automatic_compensation=args.experimental_auto_compensation,
-                            review_profile=selected_profile(args))
+                            review_profile=selected_profile(args), spindle_strategy=args.spindle_strategy)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f"Export failed: {exc}\n")
     if log.strip():

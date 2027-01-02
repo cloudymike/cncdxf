@@ -47,7 +47,7 @@ See [local guide](local_development.md).
 - [PR #44](results/circular_pocket_2027-01-01.md) demonstrated layered
   center-out clearing in disposable native exports. Keep the single-layer
   control and five-ring 8 mm variant rejected. Six rings at 8 mm passed
-  the proposed 0.64 mm maximum step. Retain native spindle cycling.
+  the proposed 0.64 mm maximum step. Native spindle cycling remains the default.
 - [PR #45 calibration coupon](pocket_calibration.md) combines six
   original openings from 3.2 to 12 mm in a 40 mm square. The disposable
   export cleared 155 rings before the four-tab exterior. All 157 XY

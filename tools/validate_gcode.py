@@ -17,6 +17,7 @@ TOOL_COMMENT = re.compile(r"^\s*Tool\s+(\d+)\b", re.I)
 from fixture_geometry import Clamp, Fixture, load_fixture
 from stock_profile import DEFAULT_THICKNESS_MM, DEFAULT_OVERCUT_MM, final_z_for_stock
 from retention_tabs import Motion, TabPlan, load_plan, screen_tabs
+from spindle_strategy import STRATEGIES, check_strategy, shape_cycles
 from machine_travel import MachineSnapshot, load_snapshot
 
 
@@ -36,10 +37,13 @@ class Limits:
     arc_tolerance: float = 0.005
     clamps: tuple[Clamp, ...] = ()
     fixture: Fixture | None = None
+    spindle_strategy: str | None = None
 
     def __post_init__(self):
+        if self.spindle_strategy is not None:
+            check_strategy(self.spindle_strategy)
         for k, v in vars(self).items():
-            if k not in ("clamps", "fixture") and not math.isfinite(v):
+            if k not in ("clamps", "fixture", "spindle_strategy") and not math.isfinite(v):
                 raise ValueError(f"{k} must be finite")
         if self.fixture is not None:
             if self.clamps:
@@ -238,6 +242,7 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
     required = {17, 21, 54, 90, 94}
     allowed_g = required | {0, 1, 2, 3, 4, 40, 91.1}
     allowed_m = {2, 3, 5, 30}
+    native_blocks = []
     for line, raw in enumerate(text.splitlines(), 1):
         try:
             words, comments = parse_line(raw)
@@ -250,6 +255,8 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
                     tool_id = candidate
             if not words:
                 continue
+            if lim.spindle_strategy and air_offset is None:
+                native_blocks.append((line, words))
             if ended:
                 raise ValueError("Commands after program end")
             g, m, w = [], [], {}
@@ -411,6 +418,11 @@ def validate(text: str, limits: Limits | None = None, tab_plan: TabPlan | None =
         except ValueError as exc:
             report.errors.append(Finding(line, str(exc)))
             return report
+    if native_blocks:
+        try:
+            shape_cycles(native_blocks, lim.spindle_strategy)
+        except ValueError as exc:
+            report.errors.append(Finding(0, str(exc)))
     if not report.moves:
         report.errors.append(Finding(0, "No motion blocks found"))
     if not ended:
@@ -462,6 +474,8 @@ def main(argv=None):
     p.add_argument("--require-tabs", action="store_true", help="Fail if no retention tab plan is supplied")
     p.add_argument("--machine-snapshot", type=Path, help="Fresh offline machine-coordinate snapshot")
     p.add_argument("--require-machine", action="store_true", help="Fail if no machine snapshot supplied")
+    p.add_argument("--spindle-strategy", choices=STRATEGIES,
+                   help="Additionally require exact Cubiko batch spindle boundaries on cutting files")
     p.add_argument("--air-cut-offset-mm", type=float, help="Screen an elevated spindle-off file; limits refer to source profile")
     p.add_argument("--outer-profile-tool-diameter-mm", type=float, help="Opt-in nominal part bounds estimate; only for a single closed external compensated contour")
     p.add_argument("--json", action="store_true", help="JSON findings to stdout")

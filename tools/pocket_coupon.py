@@ -13,6 +13,7 @@ from generate_aircut import generate, require_pass, write_new
 from machine_travel import parse_snapshot
 import nested_retention as nr
 from prepare_dxf import read_contours
+from spindle_strategy import STRATEGIES, check_strategy
 from validate_gcode import Limits, parse_line, validate
 
 SOURCE = ROOT / "designs/calibration/pocket_40mm_v1.dxf"
@@ -80,7 +81,10 @@ def layout():
 
 class Blocks:
     """Consume every executable block of this particular native export in order."""
-    def __init__(self, code):
+    def __init__(self, code, spindle_strategy):
+        check_strategy(spindle_strategy)
+        self.per_shape = spindle_strategy == 'per_shape'
+        self.starts = 0
         self.blocks = ((n, words) for n, line in enumerate(code.splitlines(), 1)
                        if (words := parse_line(line)[0]))
 
@@ -93,18 +97,21 @@ class Blocks:
 
     def entry(self, first=False):
         start = self.take("GXY", 0)
-        self.take("M", 3)
-        self.take("GP", 4, 2)
+        if first or self.per_shape:
+            self.take("M", 3)
+            self.take("GP", 4, 2)
+            self.starts += 1
         self.take("GZ", 0, 1)
         if first:  # F40 remains modal after each subsequent retract.
             self.take("F", 40)
         return start
 
-    def leave(self):
+    def leave(self, final=False):
         self.take("F", 40)
         self.take("GZ", 1, 1)
         self.take("GZ", 0, 12)
-        self.take("M", 5)
+        if final or self.per_shape:
+            self.take("M", 5)
 
     def ring(self, center, depth, expected, previous, first):
         start = self.entry(first)
@@ -151,13 +158,13 @@ class Blocks:
                     self.take("GZ", 1, depth)
                     self.take("F", 250)
                 self.take("GXY", 1, *end)
-        self.leave()
+        self.leave(final=True)
 
 
-def screen_path(code, pockets):
+def screen_path(code, pockets, spindle_strategy="per_shape"):
     if nr.EXPERIMENT_DEPTHS != (-0.5, -1.0, -1.5, -2.0, -2.1):
         raise ValueError("Unexpected coupon depth plan")
-    blocks = Blocks(code)
+    blocks = Blocks(code, spindle_strategy)
     blocks.take("G", 21)
     blocks.take("G", 90)
     blocks.take("GGGGM", 17, 40, 54, 94, 5)
@@ -182,11 +189,11 @@ def screen_path(code, pockets):
     blocks.take("MM", 5, 2)
     if next(blocks.blocks, None) or rings != 155:
         raise ValueError("Unexpected coupon length")
-    return dict(rings=rings, layers=results, transfers=rings+2, spindle_cycles=rings+1,
+    return dict(rings=rings, layers=results, transfers=rings+2, spindle_cycles=blocks.starts,
                 exterior_passes=5, tabs=4, tab_z_mm=-1.4, nominal_tab_width_mm=2.4)
 
 
-def review(job, nc_path):
+def review(job, nc_path, spindle_strategy="per_shape"):
     pockets = layout()
     artifacts = {"source.dxf": SOURCE.read_bytes(), "fixture.json": FIXTURE.read_bytes(),
                  "prepared_review.dxf": drawing(pockets, True).encode()}
@@ -195,19 +202,20 @@ def review(job, nc_path):
             raise ValueError(f"Changed {name}")
     artifacts[NC] = nc_path.read_bytes()
     code = artifacts[NC].decode("utf-8")
-    limits = Limits(fixture=load_fixture(FIXTURE), min_z=-2.1)
+    limits = Limits(fixture=load_fixture(FIXTURE), min_z=-2.1, spindle_strategy=spindle_strategy)
     report = validate(code, limits)
     require_pass(report, "Coupon")
-    result = dict(schema_version=1, job="pocket_40mm_v1", machining_approved=False,
+    result = dict(schema_version=2, spindle_strategy=spindle_strategy, job="pocket_40mm_v1", machining_approved=False,
                   profile=asdict(PROFILE), final_z_mm=-2.1, stepdown_mm=0.5, retract_mm=12,
                   rpm=10000, xy_mm_min=250, z_mm_min=40, dwell_seconds=2,
-                  automatic_compensation=False, path=screen_path(code, pockets),
+                  automatic_compensation=False, path=screen_path(code, pockets, spindle_strategy),
                   sha256={name: digest(data) for name, data in artifacts.items()},
                   cut_screen=dict(passed=True, **asdict(report)))
     return json_text(result), code, limits
 
 
-def prepare(job):
+def prepare(job, spindle_strategy="per_shape"):
+    check_strategy(spindle_strategy)
     pockets = layout()
     job.mkdir()
     for name, path in (("source.dxf", SOURCE), ("fixture.json", FIXTURE)):
@@ -216,9 +224,10 @@ def prepare(job):
     write_new(dxf, drawing(pockets, True))
     with tempfile.TemporaryDirectory() as tmp:
         nc = Path(tmp) / NC
-        export_review(dxf, nc, automatic_compensation=False, review_profile=PROFILE)
+        export_review(dxf, nc, automatic_compensation=False, review_profile=PROFILE,
+                      spindle_strategy=spindle_strategy)
         # Validate before publishing even the unapproved copy.
-        manifest, code, _ = review(job, nc)
+        manifest, code, _ = review(job, nc, spindle_strategy)
         write_new(job / NC, code)
     write_new(job / "review.json", manifest)
 
@@ -236,8 +245,14 @@ def evidence(phase, manifest, code, limits, raw):
 
 
 def check(job, phase):
-    manifest, code, limits = review(job, job / NC)
-    if (job / "review.json").read_bytes() != manifest.encode():
+    saved = (job / "review.json").read_bytes()
+    data = json.loads(saved)
+    if not isinstance(data, dict):
+        raise ValueError("Invalid coupon manifest")
+    strategy = data.get("spindle_strategy")
+    check_strategy(strategy)
+    manifest, code, limits = review(job, job / NC, strategy)
+    if saved != manifest.encode():
         raise ValueError("Review or artifact hash changed")
     folder = job / "air_preflight"
     start = (job / "start.json").read_bytes()
@@ -266,10 +281,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("prepare", "air", "cut"))
     parser.add_argument("job", type=Path, help="local review directory (new for prepare)")
+    parser.add_argument("--spindle-strategy", choices=STRATEGIES, help="prepare only (default per_shape)")
     args = parser.parse_args()
+    if args.phase != "prepare" and args.spindle_strategy:
+        parser.error("air and cut use the strategy bound to review.json")
     try:
         if args.phase == "prepare":
-            prepare(args.job)
+            prepare(args.job, args.spindle_strategy or "per_shape")
         else:
             check(args.job, args.phase)
     except (OSError, RuntimeError, ValueError, TypeError, ArithmeticError) as exc:
