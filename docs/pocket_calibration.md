@@ -1,6 +1,6 @@
 # Circular pocket calibration coupon v1
 
-**Review only. No physical trial or approved job.** The [original metric
+**Review only. No approved job.** The [original metric
 DXF](../designs/calibration/pocket_40mm_v1.dxf) contains finished outlines
 on layer 0. Direct perimeter export could release loose cores and the part.
 Do **not** send this drawing through the ordinary contour workflow.
@@ -10,6 +10,23 @@ is below the 2 mm minimum. The layout regression asserts that rejection,
 checks B–F and the square through ordinary preparation, and checks all
 six analytically. The separate native experiment reads nominal entities,
 generates temporary review geometry and discards its NC.
+
+## Pocket Calibration Test 01
+
+Owner-reported on 2027-01-01. The 1.6 mm cutter cleared all six pockets
+in the successful 39:24 coupon run. All four exterior tabs stayed intact.
+The job used 155 rings, 156 starts with 2 s dwells and full +12 mm
+retractions. Dimensions, edge quality, cleanup and the actual file hash
+were not reported. The [calibration log](../tests/calibration_results.csv)
+uses the fixed coupon profile for setup fields and leaves dimensional
+acceptance pending.
+
+The proposed continuous comparison removes 155 dwells, or 310 s (5:10)
+of programmed waiting. Actual elapsed time, heat, chip evacuation and
+finish remain unmeasured in continuous mode. Keep `per_shape` as default.
+For Test 02 change only spindle timing, repeat the checklist below with
+fresh evidence and compare elapsed time, clearance of each pocket, tab
+survival, edge quality, dimensions and signs of heat.
 
 ## Layout and comparison
 
@@ -59,8 +76,8 @@ the circles and verifies the outline against the [PR #44 square](results/circula
 It substitutes pre-offset tool centers with automatic compensation off.
 At each depth the first ring covers the center and successive clockwise
 rings overlap, increasing to the finished radius less 0.8 mm. Native
-entry is vertical on each ring. Keep separate depth layers, spindle
-cycles and the 0.64 mm maximum radial increment. The single-layer
+entry is vertical on each ring. Keep separate depth layers and the
+0.64 mm maximum radial increment. The single-layer
 sequence and five-ring 8 mm variant remain rejected.
 
 Observed with DXF2GCODE 20240509-2build1 on the disposable profile for
@@ -95,12 +112,28 @@ job=projects/reviews/pocket_40mm_v1_trial01
 python3 tools/pocket_coupon.py prepare "$job"
 ```
 
+For a separate continuous comparison, use a new directory and select
+the strategy **only at prepare**. Use the chosen job for all later phases.
+
+```sh
+job=projects/reviews/pocket_40mm_v1_trial02
+python3 tools/pocket_coupon.py prepare "$job" --spindle-strategy continuous
+```
+
+Schema 2 binds `spindle_strategy` to the review and its hashes. Recreate
+older reviews in a new directory. Air and cut recheck that choice against
+the NC. Never edit a prior manifest or reuse a prior air trial.
+
 Inspect `review.json`, both DXFs, `fixture.json` and `UNAPPROVED_review.nc`.
 The report binds the inputs, generated centerlines and actual export. Its
 `path` section checks every executable block including the tabs independently
 of the general validator (which still warns about no generic tab plan).
-Expect 156 spindle starts, each with a 2 s dwell, and vertical entries
-at 40 mm/min. Verify the operator checklist below before proceeding.
+Expect 156 starts for `per_shape` or one for `continuous`, always with
+a 2 s startup dwell and vertical entries at 40 mm/min. In continuous mode
+the spindle runs across all intermediate +12 mm transfers and stops after
+the final +12 mm retract before returning to work X0 Y0. Review
+[spindle timing](batch_dxf2gcode.md#experimental-spindle-timing).
+Verify the operator checklist below before proceeding.
 
 For the owner only, capture a fresh complete stationary UGS report as
 described in the [snapshot instructions](simple_job_workflow.md). Paste
@@ -112,7 +145,8 @@ python3 tools/pocket_coupon.py air "$job"
 ```
 
 Inspect `air_preflight/screen.json` and `air_preflight/pocket_aircut.nc`.
-The copy commands M5 and S0 and raises all Z targets by +3.1 mm. Check
+The copy commands M5 and S0 and raises all Z targets by +3.1 mm.
+It retains the selected timing dwells with the spindle disabled. Check
 the lowest Z +1.0 mm and **independently verify Z +15.1 mm is reachable**.
 The owner's +12 mm confirmation alone is insufficient. Stop if uncertain.
 

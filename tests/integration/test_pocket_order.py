@@ -164,24 +164,44 @@ class PocketOrder(unittest.TestCase):
     def test_coupon_preflight(self):
         import json
         import pocket_coupon as coupon
-        with tempfile.TemporaryDirectory() as tmp:
-            job = Path(tmp) / "coupon"
-            coupon.prepare(job)
-            manifest = json.loads((job / "review.json").read_text())
-            self.assertEqual(manifest["path"]["rings"], 155)
-            self.assertEqual(manifest["path"]["transfers"], 157)
-            snapshot = dict(schema_version=1, captured_on="2027-01-01", units="mm",
-                            controller_state="Idle", coordinate_system="G54",
-                            bounds_status="nominal-unverified", g54_xyz_mm=[26, 5, -26],
-                            mpos_xyz_mm=[76, 55, -14], g92_xyz_mm=[0, 0, 0],
-                            tool_length_offset_mm=0, machine_min_xyz_mm=[0, 0, -39],
-                            machine_max_xyz_mm=[152, 113, 0])
-            (job / "start.json").write_text(json.dumps(snapshot))
-            coupon.check(job, "air")
-            snapshot["mpos_xyz_mm"] = [26, 5, -10.9]
-            (job / "end.json").write_text(json.dumps(snapshot))
-            coupon.check(job, "cut")
-            final = json.loads((job / "cut_preflight.json").read_text())
-            self.assertFalse(final["machining_approved"])
-            self.assertTrue(final["air_screen"]["passed"])
-            self.assertEqual(final["cut_sha256"], manifest["sha256"][coupon.NC])
+        baseline = None
+        for strategy, starts in (("per_shape", 156), ("continuous", 1)):
+            with self.subTest(strategy=strategy), tempfile.TemporaryDirectory() as tmp:
+                job = Path(tmp) / "coupon"
+                if baseline is None:
+                    coupon.prepare(job)
+                else:
+                    coupon.prepare(job, strategy)
+                blocks = [parse_line(line)[0] for line in (job / coupon.NC).read_text().splitlines()]
+                self.assertEqual(blocks.count([("M", 3)]), starts)
+                self.assertEqual(blocks.count([("G", 4), ("P", 2)]), starts)
+                trajectory = [w for w in blocks if w and w not in
+                              ([("M", 3)], [("M", 5)], [("G", 4), ("P", 2)])]
+                if baseline is None:
+                    baseline = trajectory
+                self.assertEqual(trajectory, baseline)
+
+                manifest = json.loads((job / "review.json").read_text())
+                self.assertEqual(manifest["spindle_strategy"], strategy)
+                self.assertEqual(manifest["path"]["spindle_cycles"], starts)
+                self.assertEqual(manifest["path"]["rings"], 155)
+                self.assertEqual(manifest["path"]["transfers"], 157)
+                snapshot = dict(schema_version=1, captured_on="2027-01-01", units="mm",
+                                controller_state="Idle", coordinate_system="G54",
+                                bounds_status="nominal-unverified", g54_xyz_mm=[26, 5, -26],
+                                mpos_xyz_mm=[76, 55, -14], g92_xyz_mm=[0, 0, 0],
+                                tool_length_offset_mm=0, machine_min_xyz_mm=[0, 0, -39],
+                                machine_max_xyz_mm=[152, 113, 0])
+                (job / "start.json").write_text(json.dumps(snapshot))
+                coupon.check(job, "air")
+                air = (job / "air_preflight" / coupon.AIR).read_text()
+                self.assertTrue(air.splitlines()[3] == "M5 S0")
+                self.assertFalse(any(k == "M" and v == 3 or k == "S" and v != 0
+                                     for line in air.splitlines() for k, v in parse_line(line)[0]))
+                snapshot["mpos_xyz_mm"] = [26, 5, -10.9]
+                (job / "end.json").write_text(json.dumps(snapshot))
+                coupon.check(job, "cut")
+                final = json.loads((job / "cut_preflight.json").read_text())
+                self.assertFalse(final["machining_approved"])
+                self.assertTrue(final["air_screen"]["passed"])
+                self.assertEqual(final["cut_sha256"], manifest["sha256"][coupon.NC])

@@ -47,7 +47,7 @@ See [local guide](local_development.md).
 - [PR #44](results/circular_pocket_2027-01-01.md) demonstrated layered
   center-out clearing in disposable native exports. Keep the single-layer
   control and five-ring 8 mm variant rejected. Six rings at 8 mm passed
-  the proposed 0.64 mm maximum step. Retain native spindle cycling.
+  the proposed 0.64 mm maximum step. Native spindle cycling remains the default.
 - [PR #45 calibration coupon](pocket_calibration.md) combines six
   original openings from 3.2 to 12 mm in a 40 mm square. The disposable
   export cleared 155 rings before the four-tab exterior. All 157 XY
@@ -55,14 +55,16 @@ See [local guide](local_development.md).
   3.2 mm circle. The separate
   [coupon workflow](pocket_calibration.md#exact-coupon-review-and-preflight)
   now screens that exact job and its spindle-off copy with owner snapshots.
-  Only synthetic snapshots tested. No physical pocket trial.
+  [Pocket Test 01](pocket_calibration.md#pocket-calibration-test-01)
+  cleared all six pockets with all four exterior tabs intact in 39:24
+  (owner-reported). Continuous mode is opt-in and physically untested.
 
 ## Next work (separate PRs)
 
-1. Before any pocket trial, review the exact job and air copy, verify
+1. For a continuous comparison, review the exact job and air copy, verify
    +15.1 mm travel, confirm repeated entry capability and recheck
    clearance and retention. Use the coupon procedure to record dimensions,
-   edge quality, time and cleanup. No automatic strategy or default change.
+   edge quality, time, heating and cleanup. No automatic strategy or default change.
 2. Then prioritize more decorative designs, ornament and local external
    DXF stretch goal per [license policy](../designs/external/README.md).
    Minimize tooling changes, avoid unnecessary automation, keep profiles

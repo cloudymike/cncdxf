@@ -98,3 +98,29 @@ command. Its explicit stock-depth and tool-diameter parameters affect only
 the disposable profile, not the baseline standalone CLI or live settings.
 
 For new jobs use the [reusable material profiles](material_profiles.md) and override stock thickness, overcut or tool diameter explicitly when needed. Historical compensation geometry CI pins the earlier 0.1 mm profile to preserve its four-pass baseline.
+
+## Experimental spindle timing
+
+The batch CLI accepts `--spindle-strategy per_shape` (default) or
+`--spindle-strategy continuous`. The Python keyword is `spindle_strategy`
+on `export_review`. This is a job choice, independent of material or tool.
+The live installer, ordinary job workflow and native postprocessor stay
+unchanged. Other contour checkers that use M3/M5 to identify shapes still
+require per_shape.
+
+Continuous export screens the disposable native output first. It accepts
+only the single-speed Cubiko sequence with S10000, a Z +12 mm lift,
+high XY positioning, M3, G4 P2 and Z +1 mm approach. It drops only the
+intermediate standalone M5 and subsequent M3 and G4 P2 around each
+verified transfer. A different stop, tool change, extra speed command
+or unrecognized sequence fails closed. The final M5 remains after the
+last Z +12 mm retract and before the return to X0 Y0. The initial M5
+and terminal M5 M2 remain. No pocket linking or transfer changes.
+
+Use the same `--spindle-strategy` on `tools/validate_gcode.py` for the
+additional batch sequence check on a cutting file. Omitting it keeps
+the general dialect screen. Air copies always use the spindle-off checks.
+For the [exact coupon](pocket_calibration.md#exact-coupon-review-and-preflight),
+use its dedicated preparation and preflight throughout. Spinning during
+transfers requires independent review of every clearance and the full
+running time. No general clearance, thermal or restart behavior is proven.
