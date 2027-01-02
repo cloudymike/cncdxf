@@ -108,7 +108,7 @@ From the repository root, choose a new ignored directory for each review.
 
 ```sh
 mkdir -p projects/reviews
-job=projects/reviews/pocket_40mm_v1_trial01
+job=projects/reviews/pocket_40mm_v1_next
 python3 tools/pocket_coupon.py prepare "$job"
 ```
 
@@ -116,7 +116,7 @@ For a separate continuous comparison, use a new directory and select
 the strategy **only at prepare**. Use the chosen job for all later phases.
 
 ```sh
-job=projects/reviews/pocket_40mm_v1_trial02
+job=projects/reviews/pocket_40mm_v1_next_continuous
 python3 tools/pocket_coupon.py prepare "$job" --spindle-strategy continuous
 ```
 
@@ -124,7 +124,11 @@ Schema 2 binds `spindle_strategy` to the review and its hashes. Recreate
 older reviews in a new directory. Air and cut recheck that choice against
 the NC. Never edit a prior manifest or reuse a prior air trial.
 
-Inspect `review.json`, both DXFs, `fixture.json` and `UNAPPROVED_review.nc`.
+The shell expression `${job##*/}` gives the directory basename. See the
+[shared layout and legacy paths](simple_job_workflow.md#job-layout).
+The console shows the exact paths, strategy, static checks and warnings.
+Keep the hashed `evidence/cam.log` with the job.
+Inspect `evidence/review.json`, both DXFs, `fixture.json` and `"$job/${job##*/}_milling.nc"`.
 The report binds the inputs, generated centerlines and actual export. Its
 `path` section checks every executable block including the tabs independently
 of the general validator (which still warns about no generic tab plan).
@@ -140,11 +144,11 @@ described in the [snapshot instructions](simple_job_workflow.md). Paste
 it to the snapshot command and finish with Ctrl+D. Keep snapshots local.
 
 ```sh
-python3 tools/cnc_job.py snapshot "$job/start.json"
+python3 tools/cnc_job.py snapshot "$job/evidence/start.json"
 python3 tools/pocket_coupon.py air "$job"
 ```
 
-Inspect `air_preflight/screen.json` and `air_preflight/pocket_aircut.nc`.
+Inspect `evidence/air_preflight.json` and `"$job/${job##*/}_aircut.nc"`.
 The copy commands M5 and S0 and raises all Z targets by +3.1 mm.
 It retains the selected timing dwells with the spindle disabled. Check
 the lowest Z +1.0 mm and **independently verify Z +15.1 mm is reachable**.
@@ -154,11 +158,11 @@ Only after a successful supervised spindle-off air trial and unchanged
 setup, capture new readings at the return position and screen again.
 
 ```sh
-python3 tools/cnc_job.py snapshot "$job/end.json"
+python3 tools/cnc_job.py snapshot "$job/evidence/end.json"
 python3 tools/pocket_coupon.py cut "$job"
 ```
 
-Inspect `cut_preflight.json`. This phase regenerates the air file and
+Inspect `evidence/cut_preflight.json`. This phase regenerates the air file and
 prior report, checks unchanged G54 and X0 Y0 Z+15.1 mm within 0.01 mm,
 and screens both programs from the new snapshot. It writes only a report.
 Match the exact files and hashes before any owner decision. Outputs are

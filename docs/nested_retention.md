@@ -51,8 +51,9 @@ python3 tools/review_job.py designs/examples/05_decorative_frame.dxf \
 ```
 
 The ordinary [review workflow](review_workflow.md) is unchanged when no
-plan is supplied. The plan is copied into a successful package alongside
-its hashed DXF, explicitly unapproved NC and validation report. A failed
+plan is supplied. A successful job keeps `nested_tab_plan.json` with the DXFs
+and `frame_nested_test01_milling.nc`. The manifest in `evidence/review.json`
+binds their hashes. The NC remains unapproved. A failed
 static or retention check returns nonzero and publishes no package.
 The example uses recorded fixture geometry, not current machine
 measurements. Do not assume the fixture or tool still matches.

@@ -29,14 +29,20 @@ If preparation, CAM or validation fails, no review package is published:
 read the error on stderr or JSON static-screen errors on stdout. A static
 pass returns 0, not machining permission. The package contains:
 
+- `source.dxf` preserves the exact input bytes.
+- `nested_tab_plan.json` preserves the exact plan when supplied.
 - `prepared_review.dxf`: separate neutral-layer drawing, original preserved.
-- `UNAPPROVED_review.nc`: actual compensated CAM export with warning comments.
+- `frame_test01_milling.nc`: actual compensated CAM export with warning comments.
   Comments are NOT a controller interlock; do not send this file for cutting.
-- `review.json`: before/after geometry, parameter choices, fixture identity,
+- `evidence/review.json`: before/after geometry, parameter choices, fixture identity,
   static validation findings and SHA-256 of the actual input and artifacts.
 - `fixture.json`: exact fixture bytes used.
-- `cam.log`: native export diagnostics.
-- `machine_snapshot.json` only if supplied.
+- `evidence/cam.log`: native export diagnostics.
+- `evidence/machine_snapshot.json` only if supplied.
+
+The directory basename supplies the prefix for `<job_name>_milling.nc`
+and, after supported air preflight, `<job_name>_aircut.nc`. See the
+[job layout and historical packages](simple_job_workflow.md#job-layout).
 
 The suggested `projects/reviews/` directory is gitignored, including its
 unapproved NC files. Keep external designs and all their derivatives in the

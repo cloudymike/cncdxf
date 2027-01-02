@@ -43,7 +43,7 @@ class DecorativeNestedNative(unittest.TestCase):
                 self.assertTrue(all(t["nominal_thickness_mm"] == (0.7 if thick else 0.5)
                                     for c in retained for t in c["tabs"]))
                 self.assertFalse(report["machining_approved"])
-                geometric = findings((job / "UNAPPROVED_review.nc").read_text(), source, None, True,
+                geometric = findings((job / f"{job.name}_milling.nc").read_text(), source, None, True,
                     Limits(fixture=load_fixture(fixture), min_z=-2.1),
                     expected_depths=(-0.5, -1.0, -1.5, -2.0, -2.1))
                 self.assertTrue(geometric["geometry_pass"], geometric)

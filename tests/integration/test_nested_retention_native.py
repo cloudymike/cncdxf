@@ -30,7 +30,7 @@ class NativeNestedRetention(unittest.TestCase):
             for c in report["nested_retention"]["contours"]:
                 self.assertEqual(c["passes"],4)
                 self.assertTrue(all(t["deep_traverses"]==2 for t in c["tabs"]))
-            independent=findings((output/"UNAPPROVED_review.nc").read_text(),original,None,True,
+            independent=findings((output/f"{output.name}_milling.nc").read_text(),original,None,True,
                                  Limits(fixture=load_fixture(fixture)))
             self.assertTrue(independent["geometry_pass"],independent)
             self.assertTrue(independent["inside_before_outside"],independent)
@@ -101,7 +101,7 @@ class NativeNestedRetention(unittest.TestCase):
             if report["status"]=="static_screen_passed":
                 self.assertEqual(len(report["nested_retention"]["contours"]),9)
                 self.assertEqual(sum(len(c["tabs"]) for c in report["nested_retention"]["contours"]),20)
-                independent=findings((output/"UNAPPROVED_review.nc").read_text(),original,None,True,
+                independent=findings((output/f"{output.name}_milling.nc").read_text(),original,None,True,
                                      Limits(fixture=load_fixture(fixture)))
                 self.assertTrue(independent["geometry_pass"],independent)
                 self.assertTrue(independent["inside_before_outside"],independent)

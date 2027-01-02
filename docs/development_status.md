@@ -60,11 +60,17 @@ See [local guide](local_development.md).
   39:24. Exterior +0.20/+0.19 mm; two of 20 reliable-range opening
   readings outside ±0.2 mm; smallest hole uncertain. No default change.
 
+## Offline job packages
+
+New reviews use [job-prefixed NC files and an evidence directory](simple_job_workflow.md#job-layout).
+Keep historical packages and result references intact. The coupon retains
+the per-shape default and the existing opt-in continuous strategy.
+No filename or static report authorizes machining.
+
 ## Next work (separate PRs)
 
-1. Preserve the measured pocket baseline. Independent experiments: continuous
-   spindle with full retract retained; paired aircut/milling file naming with
-   evidence separated; subsequently evaluate reduced local pocket linking
+1. Preserve the measured pocket baseline. Compare continuous
+   spindle with full retract retained, then evaluate reduced local pocket linking
    clearance and verify geometry, retention, fixture and machine travel.
    Repeat the same coupon to compare time, quality and dimensions.
 2. Prioritize more decorative designs: investigate generalizing pocketing

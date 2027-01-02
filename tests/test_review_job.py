@@ -64,12 +64,12 @@ class ReviewJobTests(unittest.TestCase):
             self.assertEqual(report["checks"]["machine_travel"],"not_screened")
             self.assertEqual(report["source"]["sha256"],digest(self.src))
             self.assertEqual(self.src.read_bytes(),original)
-            self.assertIn("DO NOT MACHINE",(self.output/"UNAPPROVED_review.nc").read_text())
-            saved=json.loads((self.output/"review.json").read_text())
+            self.assertIn("DO NOT MACHINE",(self.output/"review_milling.nc").read_text())
+            saved=json.loads((self.output/"evidence/review.json").read_text())
             for name,item in saved["artifacts"].items():
                 self.assertEqual(item["sha256"],digest(self.output/name))
             self.assertEqual(set(p.name for p in self.output.iterdir()),
-                {"prepared_review.dxf","UNAPPROVED_review.nc","fixture.json","cam.log","review.json"})
+                {"prepared_review.dxf","review_milling.nc","fixture.json","source.dxf","evidence"})
             with self.assertRaises(FileExistsError):
                 self.run_job()
             mock.assert_called_once()
@@ -109,7 +109,7 @@ class ReviewJobTests(unittest.TestCase):
         self.assertEqual(report["status"],"static_screen_passed")
         self.assertEqual(report["checks"]["machine_travel"],"supplied_snapshot_only")
         self.assertTrue(report["validation"]["machine_screen"]["passed"])
-        self.assertEqual((self.output/"machine_snapshot.json").read_bytes(),snapshot.read_bytes())
+        self.assertEqual((self.output/"evidence/machine_snapshot.json").read_bytes(),snapshot.read_bytes())
 
     def test_profile_configuration_isolated(self):
         profile=ReviewProfile("2.2","0.1",2.0)
