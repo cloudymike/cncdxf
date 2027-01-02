@@ -17,7 +17,7 @@ python3 tools/review_job.py designs/examples/05_decorative_frame.dxf \
 The JSON is a complete schema-1 set of stock thickness, overcut, and
 tool diameter. Each may independently be overridden by the corresponding
 CLI flag; explicitly passed values take precedence. The resolved values
-are recorded in the review manifest. Omitting the profile uses 1.9/0.2/1.6.
+are recorded in `new_frame/evidence/review.json` in this example. Omitting the profile uses 1.9/0.2/1.6.
 Use `basswood_1p9_1p6_legacy.json` (or explicit `--overcut-mm 0.1`)
 for the previous profile. Both the batch and review CLIs accept these
 options. Feed/spindle/retract/step-down remain existing fixed baseline,

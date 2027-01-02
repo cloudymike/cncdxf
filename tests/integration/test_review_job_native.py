@@ -23,7 +23,7 @@ class ReviewJobNative(unittest.TestCase):
                 dest=Path(tmp)/"review"
                 report=run_review(original,dest,fixture_path=fixture,center=True,profile=ReviewProfile("1.9","0.1",1.6))
                 self.assertEqual(report["status"],"static_screen_passed",report)
-                check=findings((dest/"UNAPPROVED_review.nc").read_text(),original,None,True,
+                check=findings((dest/f"{dest.name}_milling.nc").read_text(),original,None,True,
                                Limits(fixture=load_fixture(fixture)))
                 self.assertTrue(check["geometry_pass"],check)
                 self.assertTrue(check["inside_before_outside"],check)

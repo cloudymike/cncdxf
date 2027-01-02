@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from batch_dxf2gcode import ReviewProfile, export_review, add_profile_arguments, selected_profile
+from job_paths import JobPaths
 from fixture_geometry import load_fixture
 from machine_travel import load_snapshot
 from prepare_dxf import read_contours, prepare, render
@@ -27,10 +28,6 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def write_json(path, value):
-    path.write_text(json.dumps(value, indent=2, allow_nan=False)+"\n", encoding="utf-8")
-
-
 def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,100),
                envelope=(75,75), center=False, fit=False,
                profile=ReviewProfile(), timeout=60, nested_tab_plan=None):
@@ -40,10 +37,7 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
     disposable workspace. No machine connection, live config or source edits.
     """
     source, output, fixture_path = map(Path, (source, output, fixture_path))
-    if output.exists() or output.is_symlink():
-        raise FileExistsError(f"Refusing existing output directory: {output}")
-    if not output.parent.is_dir():
-        raise ValueError("Output parent directory must exist")
+    paths = JobPaths.new(output)
     if source.suffix.lower() != ".dxf" or not source.is_file():
         raise ValueError("Expected a DXF source file")
     if not 1 <= timeout <= 300:
@@ -89,7 +83,7 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
                 raise ValueError("Experimental thicker tabs require exact reference design and plan with 0.2 mm overcut")
         prepared = work/"prepared_review.dxf"
         prepared.write_text(render_breaks(ordered,plan) if plan else render(ordered), encoding="ascii")
-        nc = work/"UNAPPROVED_review.nc"
+        nc = work/paths.milling.name
         log = export_review(prepared, nc, timeout=timeout, automatic_compensation=True,
                             review_profile=profile)
         # The annotation is not a controller interlock.
@@ -143,31 +137,16 @@ def run_review(source, output, *, fixture_path, snapshot_path=None, stock=(100,1
         }
         if not validation.passed:
             return report
-        log_path=work/"cam.log"
-        log_path.write_text(log, encoding="utf-8")
-        artifacts=[prepared,nc,fixture_copy,log_path]
+        files = {p.name: p.read_bytes() for p in (src, prepared, nc, fixture_copy)}
+        files[paths.key(paths.log)] = log.encode()
         if snapshot_copy is not None:
-            artifacts.append(snapshot_copy)
+            files[paths.key(paths.machine)] = snapshot_copy.read_bytes()
         if plan_copy is not None:
-            artifacts.append(plan_copy)
-        report["artifacts"]={p.name:{"sha256":digest(p)} for p in artifacts}
-        write_json(work/"review.json",report)
-        artifacts.append(work/"review.json")
-        # Exclusive directory creation avoids replacing any existing package.
-        output.mkdir(mode=0o700)
-        created=[]
-        try:
-            for p in artifacts:
-                candidate=output/p.name
-                with candidate.open("xb") as out:
-                    created.append(candidate)
-                    out.write(p.read_bytes())
-        except BaseException:
-            # Only remove files we created, never an existing package.
-            for candidate in created:
-                candidate.unlink(missing_ok=True)
-            output.rmdir()
-            raise
+            files[plan_copy.name] = plan_copy.read_bytes()
+        report["artifacts"] = {name: {"sha256": hashlib.sha256(data).hexdigest()}
+                               for name, data in files.items()}
+        files[paths.key(paths.review)] = (json.dumps(report, indent=2, allow_nan=False)+"\n").encode()
+        paths.publish(files)
         return report
 
 

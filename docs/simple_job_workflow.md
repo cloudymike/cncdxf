@@ -23,18 +23,57 @@ The `prepare`, `air` and `cut` commands now display a human-readable summary
 by default: tool/depth, paths, nominal validation status, fixture/travel status,
 retention status, errors and warnings. Identical findings shared by the cutting
 and air screen are listed once with both stage names. No validation is skipped.
-The original detailed JSON is still saved in the same files:
+The filenames identify the job and purpose only. **Neither file is approved
+for machining.** The job directory basename determines both NC names.
 
-- `review.json`: preparation report.
-- `start.json` and `air_preflight/screen.json`: pre-air snapshot and preflight.
-- `end.json` and `cut_preflight.json`: post-air snapshot and final preflight.
+## Job layout
+
+For the example below, a complete successful sequence produces
+
+```text
+projects/reviews/frame_next/
+  source.dxf
+  prepared_review.dxf
+  fixture.json
+  nested_tab_plan.json
+  frame_next_milling.nc
+  frame_next_aircut.nc
+  evidence/
+    review.json
+    cam.log
+    start.json
+    air_preflight.json
+    end.json
+    cut_preflight.json
+```
+
+Preparation saves the exact source, fixture, prepared drawing, optional
+nested plan, unapproved milling file and hashed review artifacts. If supplied,
+the preparation snapshot is `evidence/machine_snapshot.json`. The coupon
+uses its own fixed path checks and has no separate nested plan file.
+Only successful air preflight publishes the spindle-off air copy and its
+report. Cut preflight rechecks the existing programs and saves a report.
+The standalone frame helper also copies externally supplied snapshots
+into new jobs. Keep all files together, including the log. Hash keys are
+relative to the job root. Changes to filenames, bytes or the job basename
+can invalidate the evidence.
+
+Use a new, plainly named directory under an existing parent for each trial.
+Avoid parent traversal, control characters, surrounding whitespace, symlinks
+and names too long for the NC suffix. Do not rename, mix or migrate jobs.
+Historical packages with root `review.json` retain `UNAPPROVED_review.nc`,
+root snapshots and cut report, and `air_preflight/screen.json` with
+`air_preflight/frame_aircut.nc` (including lantern) or
+`air_preflight/pocket_aircut.nc` (schema 2 coupon). Use the original paths
+for those packages. Ambiguous layouts fail closed. Older coupons without
+a bound spindle strategy require a fresh review. Preserve historical records.
 
 For full JSON on stdout, add `--json` **before running the phase**. This preserves
 the previous output format for scripts and debugging; warnings and exceptions
 on stderr and exit statuses are unchanged. For an already generated report,
 read its saved JSON rather than repeating a command that refuses overwrites.
-The standalone `review_job.py`, `frame_test.py` and `cnc_job.py snapshot` output
-formats remain unchanged.
+Standalone `review_job.py` and `cnc_job.py snapshot` still emit JSON.
+`frame_test.py` retains its stdout format and prints a summary on stderr.
 
 Nested retention is a separate nominal cutting-program check. When that
 check passed, the summary clarifies the general validator's "No retention tab
@@ -73,12 +112,12 @@ python3 tools/cnc_job.py air "$job" --fixture "$fixture"
 Or use `--console /path/to/copied-console.txt`. Never paste commands
 into the shell itself. It requires a single Idle MPos status with FS:0,0,
 G54, zero G92/TLO and supported modal state; ambiguous reports are rejected.
-Creates `start.json` exclusively, uses local date unless `--captured-on`
+Creates `evidence/start.json` exclusively, uses local date unless `--captured-on`
 is supplied, then delegates the established nested preflight. Nominal machine
 bounds stay unverified. The optional standalone `snapshot OUTPUT` command
 parses the same input without generating G-code.
 
-Review the generated `air_preflight/frame_aircut.nc` and screen, verify
+Review the generated `frame_next_aircut.nc` and screen, verify
 spindle disabled, clearances and actual travel. Perform supervised air cut
 in UGS and independently confirm the seven physical observations in
 [Frame Test 01](frame_test01.md) adjusted for Test 02 depth/offset.
@@ -88,8 +127,8 @@ Do not adjust coordinates or setup. Capture new `?`, `$#`, `$G` output:
 python3 tools/cnc_job.py cut "$job" --fixture "$fixture"
 ```
 
-Creates `end.json` and delegates existing hash, retention, end-position and
-static travel checks, producing `cut_preflight.json` on success. Both
+Creates `evidence/end.json` and delegates existing hash, retention, end-position and
+static travel checks, producing `evidence/cut_preflight.json` on success. Both
 phases refuse to overwrite existing snapshots/evidence. If a phase fails,
 the captured snapshot remains as evidence; inspect the rejection and use
 a fresh review package for a new trial rather than silently overwriting.

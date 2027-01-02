@@ -17,6 +17,7 @@ This repository documents a local Ubuntu workflow for a stock SainSmart Genmitsu
 - [Experimental nested contour preparation](docs/nested_contour_experiment.md)
 - [DXF inspector and preparation tool (experimental)](docs/dxf_preparation.md)
 - [Optional DXF-to-review-package workflow (experimental)](docs/review_workflow.md)
+- [Prepare, air and cut commands, job filenames and evidence](docs/simple_job_workflow.md#job-layout)
 - [Experimental retention for nested contours](docs/nested_retention.md)
 - [Frame Test 01 — review, air cut, physical test and measurements](docs/frame_test01.md) (procedure)
 - [Frame Test 01 physical results — 2026-12-31](docs/results/frame_75mm_test01_2026-12-31.md) — dimensions and tabs met, through-cut incomplete

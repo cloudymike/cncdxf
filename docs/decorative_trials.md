@@ -51,8 +51,9 @@ and do not try to force a pass by changing checker tolerances.
 For a passing lantern review, the existing `cnc_job.py air` and
 `cnc_job.py cut` phases can be used with the same fresh, pasted UGS
 snapshots as the frame. See [simple workflow](simple_job_workflow.md).
-The historical air filename is still `air_preflight/frame_aircut.nc`
-inside this **lantern** job directory. Check the job path and exact file
+For a new `lantern_test01` job, verify `lantern_test01_aircut.nc` and
+`lantern_test01_milling.nc` against the reports in `evidence/`. The Test 02
+example uses the `lantern_test02` prefix. Check the job path and exact file
 before loading UGS. All existing checks (hashes, current G54, zero G92
 and TLO, physical preflight and supervised air cut) remain unchanged.
 No automatic controller actions are added. Verify all three retained

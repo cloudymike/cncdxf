@@ -41,24 +41,24 @@ requires independently verified reachable +15.1 mm and clearance
 throughout. If unavailable, stop; do not alter offsets to force a pass.
 
 Follow the [Frame Test 01 procedure](frame_test01.md) with the new
-job path and a fresh `start.json` from the actual current homed state.
+job path and a fresh `evidence/start.json` from the actual current homed state.
 Never reuse old snapshots. Review both contours, five passes each,
 and three raised traversals per tab. Use the same helper:
 
 ```sh
 python3 tools/frame_test.py "$job" --phase air \
-    --fixture "$fixture" --machine-snapshot "$job/start.json"
+    --fixture "$fixture" --machine-snapshot "$job/evidence/start.json"
 ```
 
 It derives the depth and air offset from the checked manifest and
 rechecks the full native path. Air targets +2.6/+2.1/+1.6/+1.1/+1.0,
 tab +1.7, approach +4.1, retract +15.1. Record all seven physical
 observations as before, now at five passes and final work X0 Y0 Z15.1.
-At the actual air end use fresh `end.json` and:
+At the actual air end use fresh `evidence/end.json` and:
 
 ```sh
 python3 tools/frame_test.py "$job" --phase cut \
-    --fixture "$fixture" --machine-snapshot "$job/end.json"
+    --fixture "$fixture" --machine-snapshot "$job/evidence/end.json"
 ```
 
 Both reports remain static, not machining approval. Confirm exact

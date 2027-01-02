@@ -1,4 +1,6 @@
 """Synthetic motion and snapshots only. Never open a controller or live profile."""
+import contextlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -96,7 +98,7 @@ class CouponTests(unittest.TestCase):
 
     def test_strategy_bound_to_review(self):
         job = self.package()
-        path = job / "review.json"
+        path = job / "evidence/review.json"
         for strategy in ("continuous", "unknown", None):
             path.write_text(json.dumps(dict(json.loads(path.read_text()), spindle_strategy=strategy)))
             with self.subTest(strategy=strategy), self.assertRaises(ValueError):
@@ -110,23 +112,28 @@ class CouponTests(unittest.TestCase):
         def export(src, dst, **kwargs):
             self.assertFalse(kwargs["automatic_compensation"])
             dst.write_text(synthetic())
+            return "mock log"
 
         with patch.object(coupon, "export_review", export):
-            coupon.prepare(job)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                coupon.main(["prepare", str(job)])
+            self.assertIn(str(job / "review_milling.nc"), out.getvalue())
+            self.assertIn("155 rings", out.getvalue())
+            self.assertIn("NOT machining approval", out.getvalue())
         return job
 
     def test_review_binding(self):
         job = self.package()
         with self.assertRaises(FileExistsError):
             coupon.prepare(job)
-        for name in ("source.dxf", "fixture.json", "prepared_review.dxf", coupon.NC, "review.json"):
+        for name in ("source.dxf", "fixture.json", "prepared_review.dxf", f"{job.name}_milling.nc", "evidence/cam.log", "evidence/review.json"):
             path = job / name
             original = path.read_bytes()
             path.write_bytes(original + b"\n")
             with self.subTest(name=name), self.assertRaises(ValueError):
                 coupon.check(job, "air")
             path.write_bytes(original)
-        self.assertFalse((job / "air_preflight").exists())
+        self.assertFalse((job / "evidence/air_preflight.json").exists())
 
     def test_air_and_cut_binding(self):
         job = self.package()
@@ -136,7 +143,7 @@ class CouponTests(unittest.TestCase):
                         mpos_xyz_mm=[76, 55, -14], g92_xyz_mm=[0, 0, 0],
                         tool_length_offset_mm=0, machine_min_xyz_mm=[0, 0, -39],
                         machine_max_xyz_mm=[152, 113, 0])
-        start = job / "start.json"
+        start = job / "evidence/start.json"
         start.write_text(json.dumps(snapshot))
         with self.assertRaises(FileNotFoundError):
             coupon.check(job, "cut")
@@ -144,27 +151,63 @@ class CouponTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             coupon.check(job, "air")
         start.write_text(json.dumps(snapshot))
-        coupon.check(job, "air")
-        folder = job / "air_preflight"
-        air = folder / coupon.AIR
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            coupon.main(["air", str(job)])
+        self.assertIn(str(job / "review_aircut.nc"), out.getvalue())
+        self.assertIn("WARNING", out.getvalue())
+        air = job / "review_aircut.nc"
         self.assertNotIn("M3", air.read_text())
         self.assertIn("G0 Z15.1", air.read_text())
         self.assertIn("G1 Z1\n", air.read_text())
-        for path in (air, folder / "screen.json", start):
+        for path in (air, job / "evidence/air_preflight.json", start):
             original = path.read_bytes()
             path.write_bytes(original + b"\n")
             with self.subTest(path=path.name), self.assertRaisesRegex(ValueError, "Changed air"):
                 coupon.check(job, "cut")
             path.write_bytes(original)
-        end = job / "end.json"
+        end = job / "evidence/end.json"
         end.write_text(json.dumps(snapshot))
         with self.assertRaisesRegex(ValueError, "air end"):
             coupon.check(job, "cut")
         end.write_text(json.dumps(dict(snapshot, g54_xyz_mm=[27, 5, -26], mpos_xyz_mm=[27, 5, -10.9])))
         with self.assertRaisesRegex(ValueError, "G54"):
             coupon.check(job, "cut")
-        self.assertFalse((job / "cut_preflight.json").exists())
+        self.assertFalse((job / "evidence/cut_preflight.json").exists())
         end.write_text(json.dumps(dict(snapshot, mpos_xyz_mm=[26, 5, -10.9])))
-        coupon.check(job, "cut")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            coupon.main(["cut", str(job)])
+        self.assertIn(str(job / "evidence/cut_preflight.json"), out.getvalue())
+        self.assertIn("NOT machining approval", out.getvalue())
         with self.assertRaises(FileExistsError):
             coupon.check(job, "cut")
+
+    def test_legacy_strategy_bound_package(self):
+        job = self.package()
+        evidence = job / "evidence"
+        data = json.loads((evidence / "review.json").read_bytes())
+        hashes = data["sha256"]
+        del hashes["evidence/cam.log"]
+        hashes["UNAPPROVED_review.nc"] = hashes.pop("review_milling.nc")
+        (job / "review_milling.nc").rename(job / "UNAPPROVED_review.nc")
+        (evidence / "cam.log").unlink()
+        (evidence / "review.json").unlink()
+        evidence.rmdir()
+        (job / "review.json").write_text(coupon.json_text(data))
+        from cnc_job import snapshot_from_console
+        from test_cnc_job import CONSOLE
+        snapshot = snapshot_from_console(CONSOLE, "2027-01-01")
+        (job / "start.json").write_text(json.dumps(snapshot))
+        coupon.check(job, "air")
+        self.assertTrue((job / "air_preflight/pocket_aircut.nc").is_file())
+        snapshot["mpos_xyz_mm"] = [26, 5, -10.9]
+        (job / "end.json").write_text(json.dumps(snapshot))
+        coupon.check(job, "cut")
+        self.assertFalse(json.loads((job / "cut_preflight.json").read_bytes())["machining_approved"])
+        self.assertFalse(evidence.exists())
+
+    def test_export_failure_does_not_publish(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(coupon, "export_review", side_effect=RuntimeError):
+            job = Path(tmp) / "failed"
+            with self.assertRaises(RuntimeError):
+                coupon.prepare(job)
+            self.assertFalse(job.exists())

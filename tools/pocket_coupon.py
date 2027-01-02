@@ -8,7 +8,9 @@ import tempfile
 
 from batch_dxf2gcode import ReviewProfile, export_review
 from fixture_geometry import load_fixture
-from frame_test import ROOT, NC, digest, json_text
+from frame_test import ROOT, digest, json_text
+from job_paths import JobPaths
+from job_report import coupon_summary
 from generate_aircut import generate, require_pass, write_new
 from machine_travel import parse_snapshot
 import nested_retention as nr
@@ -21,7 +23,6 @@ FIXTURE = ROOT / "config/fixtures/job-measured-height-aware.json"
 SOURCE_SHA = "3d33e0df3fa2fcda7547c6868b3c6baa80f33a8d8e34995de81eca1a7e2c6f75"
 FIXTURE_SHA = "84fc2b689d1e86254147ee2f8f31e41019296d717cef0e57099ca2fb4e6e5f3d"
 PROFILE = ReviewProfile("1.9", "0.2", 1.6)
-AIR = "pocket_aircut.nc"
 OFFSET = 3.1
 COUNTS = (2, 7, 6, 3, 9, 4)
 OUTER = nr.Target("square", "OUTSIDE", (29.2, 29.2, 70.8, 70.8),
@@ -193,15 +194,13 @@ def screen_path(code, pockets, spindle_strategy="per_shape"):
                 exterior_passes=5, tabs=4, tab_z_mm=-1.4, nominal_tab_width_mm=2.4)
 
 
-def review(job, nc_path, spindle_strategy="per_shape"):
-    pockets = layout()
-    artifacts = {"source.dxf": SOURCE.read_bytes(), "fixture.json": FIXTURE.read_bytes(),
-                 "prepared_review.dxf": drawing(pockets, True).encode()}
-    for name, expected in artifacts.items():
-        if (job / name).read_bytes() != expected:
-            raise ValueError(f"Changed {name}")
-    artifacts[NC] = nc_path.read_bytes()
-    code = artifacts[NC].decode("utf-8")
+def inputs(pockets):
+    return {"source.dxf": SOURCE.read_bytes(), "fixture.json": FIXTURE.read_bytes(),
+            "prepared_review.dxf": drawing(pockets, True).encode()}
+
+
+def review(paths, artifacts, pockets, spindle_strategy):
+    code = artifacts[paths.milling.name].decode("utf-8")
     limits = Limits(fixture=load_fixture(FIXTURE), min_z=-2.1, spindle_strategy=spindle_strategy)
     report = validate(code, limits)
     require_pass(report, "Coupon")
@@ -216,20 +215,21 @@ def review(job, nc_path, spindle_strategy="per_shape"):
 
 def prepare(job, spindle_strategy="per_shape"):
     check_strategy(spindle_strategy)
+    paths = JobPaths.new(job)
     pockets = layout()
-    job.mkdir()
-    for name, path in (("source.dxf", SOURCE), ("fixture.json", FIXTURE)):
-        write_new(job / name, path.read_text())
-    dxf = job / "prepared_review.dxf"
-    write_new(dxf, drawing(pockets, True))
+    files = inputs(pockets)
     with tempfile.TemporaryDirectory() as tmp:
-        nc = Path(tmp) / NC
-        export_review(dxf, nc, automatic_compensation=False, review_profile=PROFILE,
-                      spindle_strategy=spindle_strategy)
-        # Validate before publishing even the unapproved copy.
-        manifest, code, _ = review(job, nc, spindle_strategy)
-        write_new(job / NC, code)
-    write_new(job / "review.json", manifest)
+        dxf = Path(tmp) / "prepared_review.dxf"
+        dxf.write_bytes(files[dxf.name])
+        nc = Path(tmp) / paths.milling.name
+        log = export_review(dxf, nc, automatic_compensation=False, review_profile=PROFILE,
+                            spindle_strategy=spindle_strategy)
+        files[nc.name] = nc.read_bytes()
+        files[paths.key(paths.log)] = log.encode()
+    manifest, _, _ = review(paths, files, pockets, spindle_strategy)
+    files[paths.key(paths.review)] = manifest.encode()
+    paths.publish(files)
+    return json.loads(manifest)
 
 
 def evidence(phase, manifest, code, limits, raw):
@@ -245,54 +245,62 @@ def evidence(phase, manifest, code, limits, raw):
 
 
 def check(job, phase):
-    saved = (job / "review.json").read_bytes()
+    paths = JobPaths.existing(job, coupon=True)
+    saved = paths.review.read_bytes()
     data = json.loads(saved)
     if not isinstance(data, dict):
         raise ValueError("Invalid coupon manifest")
     strategy = data.get("spindle_strategy")
     check_strategy(strategy)
-    manifest, code, limits = review(job, job / NC, strategy)
+    pockets = layout()
+    files = inputs(pockets)
+    for name, expected in files.items():
+        if (job / name).read_bytes() != expected:
+            raise ValueError(f"Changed {name}")
+    files[paths.milling.name] = paths.milling.read_bytes()
+    if not paths.legacy:
+        files[paths.key(paths.log)] = paths.log.read_bytes()
+    manifest, code, limits = review(paths, files, pockets, strategy)
     if saved != manifest.encode():
         raise ValueError("Review or artifact hash changed")
-    folder = job / "air_preflight"
-    start = (job / "start.json").read_bytes()
+    start = paths.start.read_bytes()
     prior, air, before = evidence("air", manifest, code, limits, start)
     if phase == "air":
-        folder.mkdir()
-        write_new(folder / AIR, air)
-        write_new(folder / "screen.json", json_text(prior))
+        paths.publish_air(air, json_text(prior))
+        return data, prior
     elif phase == "cut":
-        if ((folder / AIR).read_bytes() != air.encode() or
-                (folder / "screen.json").read_bytes() != json_text(prior).encode()):
+        if (paths.air.read_bytes() != air.encode() or
+                paths.air_report.read_bytes() != json_text(prior).encode()):
             raise ValueError("Changed air copy, report or start snapshot")
-        end = (job / "end.json").read_bytes()
+        end = paths.end.read_bytes()
         final, regenerated, after = evidence("cut", manifest, code, limits, end)
         if before.g54 != after.g54 or regenerated != air:
             raise ValueError("Changed G54 or air program")
         if any(abs(a-b) > 0.01 for a, b in zip(after.start_work, (0, 0, 15.1))):
             raise ValueError("Expected air end X0 Y0 Z+15.1 mm")
         final["air_report_sha256"] = digest(json_text(prior).encode())
-        write_new(job / "cut_preflight.json", json_text(final))
+        write_new(paths.cut_report, json_text(final))
+        return data, final
     else:
         raise ValueError("Unknown phase")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("prepare", "air", "cut"))
     parser.add_argument("job", type=Path, help="local review directory (new for prepare)")
     parser.add_argument("--spindle-strategy", choices=STRATEGIES, help="prepare only (default per_shape)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.phase != "prepare" and args.spindle_strategy:
         parser.error("air and cut use the strategy bound to review.json")
     try:
         if args.phase == "prepare":
-            prepare(args.job, args.spindle_strategy or "per_shape")
+            data = result = prepare(args.job, args.spindle_strategy or "per_shape")
         else:
-            check(args.job, args.phase)
+            data, result = check(args.job, args.phase)
+        print(coupon_summary(data, result, args.phase, JobPaths.existing(args.job, coupon=True)))
     except (OSError, RuntimeError, ValueError, TypeError, ArithmeticError) as exc:
         parser.exit(1, f"COUPON REJECTED: {exc}\n")
-    print(f"{args.phase}: limited static screen passed. Inspect reports in {args.job}.")
     print("NOT machining approval. Verify repeated plunge capability, clearance and retention.")
 
 

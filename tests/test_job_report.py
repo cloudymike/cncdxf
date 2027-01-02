@@ -31,7 +31,8 @@ class JobReportTests(unittest.TestCase):
             root = Path(tmp)
             evidence = []
             for full_json in (False, True):
-                job = root / ("json" if full_json else "summary")
+                job = root / ("json" if full_json else "summary") / "frame"
+                job.parent.mkdir()
                 common = ["--fixture", str(FIXTURE)]
                 flag = ["--json"] if full_json else []
                 def cam(src, dst, **kwargs):
@@ -41,19 +42,21 @@ class JobReportTests(unittest.TestCase):
                     rc, out, err = self.run_cli(["prepare", str(SOURCE), *common, "--nested-tab-plan", str(PLAN),
                                                  "--overcut-mm", "0.2", "--output-dir", str(job), *flag])
                 self.assertEqual(rc, 0, err)
-                prepare = json.loads((job / "review.json").read_text())
+                prepare = json.loads((job / "evidence/review.json").read_text())
                 if full_json:
                     self.assertEqual(json.loads(out), prepare)
                 else:
                     self.assertIn("PREPARE:", out)
+                    self.assertIn(str(job / "frame_milling.nc"), out)
+                    self.assertIn(str(job / "evidence/cam.log"), out)
                     self.assertIn("NOT SCREENED (no machine snapshot)", out)
                     self.assertIn("2 contours, 8 tabs", out)
                     self.assertIn("separate nested retention screen passed", out)
                     self.assertNotIn(NO_TAB_PLAN, out)
                     self.assertIn("NOT machining approval", out)
                 for phase, console, report_path in (
-                    ("air", CONSOLE, job / "air_preflight" / "screen.json"),
-                    ("cut", CONSOLE.replace("76,55,-14,0", "26,5,-10.9,0"), job / "cut_preflight.json"),
+                    ("air", CONSOLE, job / "evidence/air_preflight.json"),
+                    ("cut", CONSOLE.replace("76,55,-14,0", "26,5,-10.9,0"), job / "evidence/cut_preflight.json"),
                 ):
                     rc, out, err = self.run_cli([phase, str(job), *common, "--captured-on", "2026-12-31", *flag], console)
                     self.assertEqual(rc, 0, err)
@@ -64,6 +67,9 @@ class JobReportTests(unittest.TestCase):
                     else:
                         self.assertIn(f"{phase.upper()} PREFLIGHT:", out)
                         self.assertIn(str(report_path), out)
+                        self.assertIn(str(job / "frame_aircut.nc"), out)
+                        self.assertIn(str(job / "frame_milling.nc"), out)
+                        self.assertIn("10000 RPM", out)
                         self.assertIn("nominal-unverified; supplied bounds only", out)
                         self.assertIn("2 contours, 8 tabs", out)
                         self.assertIn("NOT machining approval", out)

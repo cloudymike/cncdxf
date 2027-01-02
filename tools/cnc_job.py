@@ -14,6 +14,7 @@ import re
 import sys
 
 import frame_test
+from job_paths import JobPaths
 from job_report import add_report_argument, print_report
 import review_job
 from generate_aircut import write_new
@@ -149,9 +150,8 @@ def main(argv=None):
         if args.phase == "snapshot":
             output = args.output
         else:
-            output = args.job / ("start.json" if args.phase == "air" else "end.json")
-            if not args.job.is_dir():
-                raise ValueError("Expected an existing reviewed job directory")
+            paths = JobPaths.existing(args.job)
+            output = paths.start if args.phase == "air" else paths.end
         snapshot = capture(read_console(args.console), output, args.captured_on)
         if args.phase == "snapshot":
             result = snapshot

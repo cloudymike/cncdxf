@@ -31,7 +31,7 @@ class NativeSimpleJob(unittest.TestCase):
             run(["air",str(job),*common,"--captured-on","2026-12-31"],CONSOLE)
             run(["cut",str(job),*common,"--captured-on","2026-12-31"],
                 CONSOLE.replace("76,55,-14,0","26,5,-10.9,0"))
-            report=json.loads((job/"cut_preflight.json").read_text())
+            report=json.loads((job/"evidence/cut_preflight.json").read_text())
             self.assertFalse(report["machining_approved"])
             self.assertTrue(report["cut_screen"]["passed"])
             self.assertTrue(report["air_screen"]["passed"])

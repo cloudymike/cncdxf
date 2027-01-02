@@ -141,7 +141,7 @@ class JobTests(unittest.TestCase):
                 self.assertEqual(main(["air",str(job),*common,"--captured-on","2026-12-31"]),0)
             with patch("sys.stdin",io.StringIO(CONSOLE.replace("76,55,-14,0","26,5,-10.9,0"))),contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(main(["cut",str(job),*common,"--captured-on","2026-12-31"]),0)
-            report=json.loads((job/"cut_preflight.json").read_text())
+            report=json.loads((job/"evidence/cut_preflight.json").read_text())
             self.assertFalse(report["machining_approved"])
             self.assertTrue(report["cut_screen"]["passed"])
             self.assertEqual(report["air_offset_mm"],3.1)
