@@ -43,5 +43,8 @@ The [first three-tab heart trial](results/heart_75mm_test01_2026-12-30.md) now d
 
 The [six-opening coupon and procedure](pocket_calibration.md) compare
 3.2–12 mm openings using layered pocket clearing in a disposable export.
-Ordinary preparation rejects the smallest radius. Physical trials remain
-blocked pending job-specific review and preflight support.
+Ordinary preparation rejects the smallest radius. The separate exact-coupon
+workflow now supports offline preflight. [Pocket Calibration Test 01](results/pocket_40mm_test01_2027-01-01.md)
+physically cleared all six openings with four exterior tabs intact; individual
+opening dimensions do not uniformly meet the target and repeatability remains
+unproven. Keep the current experimental baseline and evaluate changes separately.

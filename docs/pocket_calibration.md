@@ -1,10 +1,10 @@
 # Circular pocket calibration coupon v1
 
-**Review only. No approved job.** The [original metric
+**Review only; one owner-reported physical trial completed. No general machining approval.** The [original metric
 DXF](../designs/calibration/pocket_40mm_v1.dxf) contains finished outlines
 on layer 0. Direct perimeter export could release loose cores and the part.
 Do **not** send this drawing through the ordinary contour workflow.
-The [simple workflow](simple_job_workflow.md) has no pocket preflight.
+The [simple workflow](simple_job_workflow.md) does not handle this coupon; use the separate exact-coupon preflight below.
 Ordinary `prepare_dxf.prepare` rejects A because its 1.6 mm radius
 is below the 2 mm minimum. The layout regression asserts that rejection,
 checks B–F and the square through ordinary preparation, and checks all
@@ -46,7 +46,7 @@ loose core diameter for a single untabbed perimeter with a 1.6 mm tool.
 
 The narrowest finished web is 3.8 mm (E–F). C leaves 3.0 mm to the
 right edge. The [layout test](../tests/test_pocket_calibration.py)
-checks both distances. Web strength and resistance to lifting are unknown.
+checks both distances. General web strength and resistance to lifting remain unknown.
 
 A, C, D and F cover the initial range through five tool diameters.
 A perimeter at A only touches the center. Pocket all six for positive
@@ -205,3 +205,13 @@ physical air trial. No phase grants machining approval.
    with a linked trial record. Keep failures and missing values explicit.
    Compare quality and cleanup across sizes before expanding the range
    or proposing any default change.
+
+## Physical baseline
+
+[Pocket Calibration Test 01](results/pocket_40mm_test01_2027-01-01.md)
+cleared all six holes with four exterior tabs intact in 39:24.
+Individual opening readings were not uniformly within ±0.2 mm.
+Keep the original strategy as a measured comparison, with no defaults
+changed. Continuous spindle, local linking and a larger retained circular
+opening are separate experiments. Do not machine rejected circular BREAKS
+controls.
