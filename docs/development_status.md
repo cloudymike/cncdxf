@@ -55,17 +55,26 @@ See [local guide](local_development.md).
   3.2 mm circle. The separate
   [coupon workflow](pocket_calibration.md#exact-coupon-review-and-preflight)
   now screens that exact job and its spindle-off copy with owner snapshots.
-  Only synthetic snapshots tested. No physical pocket trial.
+  [Pocket Calibration Test 01](results/pocket_40mm_test01_2027-01-01.md)
+  completed with all six openings cleared and four exterior tabs intact in
+  39:24. Exterior +0.20/+0.19 mm; two of 20 reliable-range opening
+  readings outside ±0.2 mm; smallest hole uncertain. No default change.
 
 ## Next work (separate PRs)
 
-1. Before any pocket trial, review the exact job and air copy, verify
-   +15.1 mm travel, confirm repeated entry capability and recheck
-   clearance and retention. Use the coupon procedure to record dimensions,
-   edge quality, time and cleanup. No automatic strategy or default change.
-2. Then prioritize more decorative designs, ornament and local external
-   DXF stretch goal per [license policy](../designs/external/README.md).
-   Minimize tooling changes, avoid unnecessary automation, keep profiles
+1. Preserve the measured pocket baseline. Independent experiments: continuous
+   spindle with full retract retained; paired aircut/milling file naming with
+   evidence separated; subsequently evaluate reduced local pocket linking
+   clearance and verify geometry, retention, fixture and machine travel.
+   Repeat the same coupon to compare time, quality and dimensions.
+2. Prioritize more decorative designs: investigate generalizing pocketing
+   to butterfly and flower, with explicit size and geometry checks, and an
+   original larger retained circular opening using arc-preserving tabs.
+   Keep rejected circular BREAKS controls rejected. Work on those geometry
+   problems in parallel with baseline optimizations rather than wait for
+   production automation. Continue ornament and local external DXF stretch
+   goals per [license policy](../designs/external/README.md).
+3. Minimize tooling changes, avoid unnecessary automation, keep profiles
    configurable. Debugging/simplifying controller snapshot capture is
    lower priority; no changes to current physical checks.
 
