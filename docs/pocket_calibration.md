@@ -78,10 +78,65 @@ Observed with DXF2GCODE 20240509-2build1 on the disposable profile for
   screens passed using 3.7 mm conservative stack height. Initial machine
   position, travel and actual clearance remain unknown.
 
-## Owner trial checklist for a future reviewed job
+## Exact coupon review and preflight
 
-1. **Hold here** until a separate pocket workflow can retain and screen
-   the exact export and its spindle-off air copy. Bind the DXF revision,
+Use the [separate offline tool](../tools/pocket_coupon.py) only for this
+revision, the measured backed fixture above and the fixed profile above.
+The source and fixture are pinned by SHA-256. No automatic pocket selection,
+controller access or change to ordinary preparation. Follow the
+[local isolation guide](local_development.md) for development. Only the
+owner captures live readings and decides whether to proceed between phases.
+
+From the repository root, choose a new ignored directory for each review.
+
+```sh
+mkdir -p projects/reviews
+job=projects/reviews/pocket_40mm_v1_trial01
+python3 tools/pocket_coupon.py prepare "$job"
+```
+
+Inspect `review.json`, both DXFs, `fixture.json` and `UNAPPROVED_review.nc`.
+The report binds the inputs, generated centerlines and actual export. Its
+`path` section checks every executable block including the tabs independently
+of the general validator (which still warns about no generic tab plan).
+Expect 156 spindle starts, each with a 2 s dwell, and vertical entries
+at 40 mm/min. Verify the operator checklist below before proceeding.
+
+For the owner only, capture a fresh complete stationary UGS report as
+described in the [snapshot instructions](simple_job_workflow.md). Paste
+it to the snapshot command and finish with Ctrl+D. Keep snapshots local.
+
+```sh
+python3 tools/cnc_job.py snapshot "$job/start.json"
+python3 tools/pocket_coupon.py air "$job"
+```
+
+Inspect `air_preflight/screen.json` and `air_preflight/pocket_aircut.nc`.
+The copy commands M5 and S0 and raises all Z targets by +3.1 mm. Check
+the lowest Z +1.0 mm and **independently verify Z +15.1 mm is reachable**.
+The owner's +12 mm confirmation alone is insufficient. Stop if uncertain.
+
+Only after a successful supervised spindle-off air trial and unchanged
+setup, capture new readings at the return position and screen again.
+
+```sh
+python3 tools/cnc_job.py snapshot "$job/end.json"
+python3 tools/pocket_coupon.py cut "$job"
+```
+
+Inspect `cut_preflight.json`. This phase regenerates the air file and
+prior report, checks unchanged G54 and X0 Y0 Z+15.1 mm within 0.01 mm,
+and screens both programs from the new snapshot. It writes only a report.
+Match the exact files and hashes before any owner decision. Outputs are
+exclusive. After a failure, changed setup or stale snapshot, stop and
+start a fresh review in a new directory. Hashes detect accidental changes.
+Software cannot verify freshness, actual travel, tool capability or a
+physical air trial. No phase grants machining approval.
+
+## Owner trial checklist
+
+1. **Hold here** until the exact export and its spindle-off air copy
+   pass the separate screens above. Bind the DXF revision,
    tool, profile, fixture, NC hash and reports. Repeat the checks above
    on that file. Review first lift, approaches, every arc and transfer,
    all entries, spindle speed and startup dwells, retracts, stop and end.
