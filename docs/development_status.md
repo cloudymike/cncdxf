@@ -65,6 +65,9 @@ See [local guide](local_development.md).
 New reviews use [job-prefixed NC files and an evidence directory](simple_job_workflow.md#job-layout).
 Keep historical packages and result references intact. The coupon retains
 the per-shape default and the existing opt-in continuous strategy.
+The [offline link comparison](pocket_linking.md) screens 125 same-depth
+links on the exact coupon with continuous spindle. Local +1 mm and radial
+remove 2750 and 3355 mm of Z travel respectively. Both remain experimental.
 No filename or static report authorizes machining.
 
 ## Next work (separate PRs)

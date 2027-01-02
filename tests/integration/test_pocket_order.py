@@ -165,13 +165,15 @@ class PocketOrder(unittest.TestCase):
         import json
         import pocket_coupon as coupon
         baseline = None
-        for strategy, starts in (("per_shape", 156), ("continuous", 1)):
-            with self.subTest(strategy=strategy), tempfile.TemporaryDirectory() as tmp:
+        for strategy, starts, mode, height in (
+                ("per_shape", 156, "full", None), ("continuous", 1, "full", None),
+                ("continuous", 1, "local", 1.0), ("continuous", 1, "radial", None)):
+            with self.subTest(strategy=strategy, mode=mode), tempfile.TemporaryDirectory() as tmp:
                 job = Path(tmp) / "coupon"
                 if baseline is None:
                     coupon.prepare(job)
                 else:
-                    coupon.prepare(job, strategy)
+                    coupon.prepare(job, strategy, mode, height)
                 blocks = [parse_line(line)[0] for line in (job / f"{job.name}_milling.nc").read_text().splitlines()]
                 self.assertEqual(blocks.count([("M", 3)]), starts)
                 self.assertEqual(blocks.count([("G", 4), ("P", 2)]), starts)
@@ -179,13 +181,20 @@ class PocketOrder(unittest.TestCase):
                               ([("M", 3)], [("M", 5)], [("G", 4), ("P", 2)])]
                 if baseline is None:
                     baseline = trajectory
-                self.assertEqual(trajectory, baseline)
+                if mode == "full":
+                    self.assertEqual(trajectory, baseline)
+                else:
+                    def arcs(path):
+                        return [w for w in path if w[0] == ("G", 2)]
+                    self.assertEqual(arcs(trajectory), arcs(baseline))
+                    self.assertEqual(trajectory[trajectory.index([("G", 0), ("X", 30), ("Y", 29.2)]):],
+                                     baseline[baseline.index([("G", 0), ("X", 30), ("Y", 29.2)]):])
 
                 manifest = json.loads((job / "evidence/review.json").read_text())
                 self.assertEqual(manifest["spindle_strategy"], strategy)
                 self.assertEqual(manifest["path"]["spindle_cycles"], starts)
                 self.assertEqual(manifest["path"]["rings"], 155)
-                self.assertEqual(manifest["path"]["transfers"], 157)
+                self.assertEqual(manifest["path"]["transfers"], 157 if mode == "full" else 32)
                 snapshot = dict(schema_version=1, captured_on="2027-01-01", units="mm",
                                 controller_state="Idle", coordinate_system="G54",
                                 bounds_status="nominal-unverified", g54_xyz_mm=[26, 5, -26],
@@ -198,6 +207,12 @@ class PocketOrder(unittest.TestCase):
                 self.assertTrue(air.splitlines()[3] == "M5 S0")
                 self.assertFalse(any(k == "M" and v == 3 or k == "S" and v != 0
                                      for line in air.splitlines() for k, v in parse_line(line)[0]))
+                lifted = [w for line in air.splitlines() if (w := parse_line(line)[0])]
+                self.assertEqual(len(lifted), len(trajectory) + 1 + starts * 3)
+                for source, copy in zip((w for w in blocks if w), lifted[1:], strict=True):
+                    expected = [(k, round(v+3.1, 3) if k == "Z" else 0 if k == "S"
+                                 else 5 if (k, v) == ("M", 3) else v) for k, v in source]
+                    self.assertEqual(copy, expected)
                 snapshot["mpos_xyz_mm"] = [26, 5, -10.9]
                 (job / "evidence/end.json").write_text(json.dumps(snapshot))
                 coupon.check(job, "cut")

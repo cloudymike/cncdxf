@@ -94,6 +94,7 @@ class Blocks:
         values = tuple(v for k, v in words)
         if ''.join(k for k, v in words) != keys or values[:len(expected)] != expected:
             raise ValueError(f"Unexpected coupon block at {n or 'EOF'}, expected {keys} {expected}")
+        self.line = n
         return values[len(expected):]
 
     def entry(self, first=False):
@@ -114,13 +115,35 @@ class Blocks:
         if final or self.per_shape:
             self.take("M", 5)
 
-    def ring(self, center, depth, expected, previous, first):
-        start = self.entry(first)
+    def ring(self, center, depth, expected, previous, first, last, mode, clearance, spans):
+        if previous and mode != "full":
+            self.take("F", 40)
+            if mode == "local":
+                self.take("GZ", 1, clearance)
+                self.take("F", 250)
+            start = self.take("GXY", 1)
+            if mode == "local":
+                self.take("F", 40)
+                self.take("GZ", 1, depth)
+            self.take("F", 250)
+        else:
+            start = self.entry(first)
+            self.take("GZ", 1, depth)
+            self.take("F", 250)
+            if previous and spans is not None:
+                spans.append((self.arc_end, self.line, start, depth))
+
         radius = math.dist(start, center)
         if abs(radius - expected) > 0.001 or not 0 < radius - previous <= 0.64:
             raise ValueError("Wrong ring radius, order or radial step")
-        self.take("GZ", 1, depth)
-        self.take("F", 250)
+        if previous and mode != "full":
+            # Require the same outward ray. The disk at the old endpoint
+            # was swept by the closed ring. Only the next annulus is new.
+            u, v = (a - b for a, b in zip(self.endpoint, center))
+            x, y = (a - b for a, b in zip(start, center))
+            if (abs(u*y - v*x) > 1e-9 or u*x + v*y <= 0
+                    or math.dist(self.endpoint, start) > 0.64):
+                raise ValueError("Expected short outward radial link")
         a = start
         for _ in range(2):
             x, y, i, j = self.take("GXYIJ", 2)
@@ -130,7 +153,10 @@ class Blocks:
             a = x, y
         if a != start:
             raise ValueError("Open ring")
-        self.leave()
+        self.arc_end = self.line
+        self.endpoint = start
+        if last or mode == "full":
+            self.leave()
         return radius
 
     def exterior(self):
@@ -162,7 +188,21 @@ class Blocks:
         self.leave(final=True)
 
 
-def screen_path(code, pockets, spindle_strategy="per_shape"):
+def check_linking(strategy, mode, clearance):
+    if mode not in ("full", "local", "radial") or (mode != "full" and strategy != "continuous"):
+        raise ValueError("Experimental links require continuous spindle")
+    if mode == "local":
+        if (type(clearance) not in (int, float) or not 1 <= clearance < 12
+                or round(clearance, 3) != clearance):
+            raise ValueError("Specify verified local clearance in mm, +1 to +11.999 at 0.001 resolution")
+    elif clearance is not None:
+        raise ValueError("Clearance applies only to local links")
+
+
+def screen_path(code, pockets, spindle_strategy="per_shape", mode="full", clearance=None, *, spans=None):
+    check_linking(spindle_strategy, mode, clearance)
+    if mode != "full" and pockets != layout():
+        raise ValueError("Linking requires the exact pinned coupon layout")
     if nr.EXPERIMENT_DEPTHS != (-0.5, -1.0, -1.5, -2.0, -2.1):
         raise ValueError("Unexpected coupon depth plan")
     blocks = Blocks(code, spindle_strategy)
@@ -176,8 +216,9 @@ def screen_path(code, pockets, spindle_strategy="per_shape"):
     for depth in nr.EXPERIMENT_DEPTHS:
         for center, radii in pockets:
             previous = largest = 0
-            for expected in radii:
-                radius = blocks.ring(center, depth, expected, previous, rings == 0)
+            for index, expected in enumerate(radii):
+                radius = blocks.ring(center, depth, expected, previous, rings == 0,
+                                     index == len(radii)-1, mode, clearance, spans)
                 # The 0.64 mm limit includes the first radius, strictly
                 # inside the 0.8 mm tool radius, so no unswept core remains.
                 largest = max(largest, radius - previous)
@@ -190,7 +231,8 @@ def screen_path(code, pockets, spindle_strategy="per_shape"):
     blocks.take("MM", 5, 2)
     if next(blocks.blocks, None) or rings != 155:
         raise ValueError("Unexpected coupon length")
-    return dict(rings=rings, layers=results, transfers=rings+2, spindle_cycles=blocks.starts,
+    transfers = rings + 2 if mode == "full" else len(results) + 2
+    return dict(rings=rings, layers=results, transfers=transfers, spindle_cycles=blocks.starts,
                 exterior_passes=5, tabs=4, tab_z_mm=-1.4, nominal_tab_width_mm=2.4)
 
 
@@ -199,7 +241,35 @@ def inputs(pockets):
             "prepared_review.dxf": drawing(pockets, True).encode()}
 
 
-def review(paths, artifacts, pockets, spindle_strategy):
+def linked_export(code, mode, clearance=None):
+    """Replace only complete inter-ring boundaries of a screened continuous export."""
+    check_linking("continuous", mode, clearance)
+    pockets = layout()
+    limits = Limits(fixture=load_fixture(FIXTURE), min_z=-2.1, spindle_strategy="continuous")
+    require_pass(validate(code, limits), "Continuous source")
+    spans = []
+    screen_path(code, pockets, "continuous", spans=spans)
+    if mode == "full":
+        return code
+    if len(spans) != 125:
+        raise ValueError("Unexpected number of inter-ring boundaries")
+    lines = code.splitlines(keepends=True)
+    for begin, end, (x, y), depth in reversed(spans):
+        link = ["F40"]
+        if mode == "local":
+            link.extend([f"G1 Z{clearance}", "F250"])
+        link.append(f"G1 X{x} Y{y}")
+        if mode == "local":
+            link.extend(["F40", f"G1 Z{depth}"])
+        link.append("F250")
+        lines[begin:end] = [line + "\n" for line in link]
+    result = "".join(lines)
+    screen_path(result, pockets, "continuous", mode, clearance)
+    require_pass(validate(result, limits), "Linked coupon")
+    return result
+
+
+def review(paths, artifacts, pockets, spindle_strategy, mode="full", clearance=None):
     code = artifacts[paths.milling.name].decode("utf-8")
     limits = Limits(fixture=load_fixture(FIXTURE), min_z=-2.1, spindle_strategy=spindle_strategy)
     report = validate(code, limits)
@@ -207,13 +277,17 @@ def review(paths, artifacts, pockets, spindle_strategy):
     result = dict(schema_version=2, spindle_strategy=spindle_strategy, job="pocket_40mm_v1", machining_approved=False,
                   profile=asdict(PROFILE), final_z_mm=-2.1, stepdown_mm=0.5, retract_mm=12,
                   rpm=10000, xy_mm_min=250, z_mm_min=40, dwell_seconds=2,
-                  automatic_compensation=False, path=screen_path(code, pockets, spindle_strategy),
+                  automatic_compensation=False, path=screen_path(code, pockets, spindle_strategy, mode, clearance),
                   sha256={name: digest(data) for name, data in artifacts.items()},
                   cut_screen=dict(passed=True, **asdict(report)))
+    if mode != "full":
+        result.update(schema_version=3, linking=mode, local_clearance_mm=clearance)
+        result["path"]["links"] = 155 - len(result["path"]["layers"])
     return json_text(result), code, limits
 
 
-def prepare(job, spindle_strategy="per_shape"):
+def prepare(job, spindle_strategy="per_shape", mode="full", clearance=None):
+    check_linking(spindle_strategy, mode, clearance)
     check_strategy(spindle_strategy)
     paths = JobPaths.new(job)
     pockets = layout()
@@ -225,8 +299,10 @@ def prepare(job, spindle_strategy="per_shape"):
         log = export_review(dxf, nc, automatic_compensation=False, review_profile=PROFILE,
                             spindle_strategy=spindle_strategy)
         files[nc.name] = nc.read_bytes()
+        if mode != "full":
+            files[nc.name] = linked_export(files[nc.name].decode(), mode, clearance).encode()
         files[paths.key(paths.log)] = log.encode()
-    manifest, _, _ = review(paths, files, pockets, spindle_strategy)
+    manifest, _, _ = review(paths, files, pockets, spindle_strategy, mode, clearance)
     files[paths.key(paths.review)] = manifest.encode()
     paths.publish(files)
     return json.loads(manifest)
@@ -260,7 +336,8 @@ def check(job, phase):
     files[paths.milling.name] = paths.milling.read_bytes()
     if not paths.legacy:
         files[paths.key(paths.log)] = paths.log.read_bytes()
-    manifest, code, limits = review(paths, files, pockets, strategy)
+    manifest, code, limits = review(paths, files, pockets, strategy,
+                                    data.get("linking", "full"), data.get("local_clearance_mm"))
     if saved != manifest.encode():
         raise ValueError("Review or artifact hash changed")
     start = paths.start.read_bytes()
@@ -290,12 +367,15 @@ def main(argv=None):
     parser.add_argument("phase", choices=("prepare", "air", "cut"))
     parser.add_argument("job", type=Path, help="local review directory (new for prepare)")
     parser.add_argument("--spindle-strategy", choices=STRATEGIES, help="prepare only (default per_shape)")
+    parser.add_argument("--linking", choices=("full", "local", "radial"), help="experimental, prepare only")
+    parser.add_argument("--local-clearance-mm", type=float, help="explicit local height above stock, e.g. 1")
     args = parser.parse_args(argv)
-    if args.phase != "prepare" and args.spindle_strategy:
+    if args.phase != "prepare" and (args.spindle_strategy or args.linking or args.local_clearance_mm is not None):
         parser.error("air and cut use the strategy bound to review.json")
     try:
         if args.phase == "prepare":
-            data = result = prepare(args.job, args.spindle_strategy or "per_shape")
+            data = result = prepare(args.job, args.spindle_strategy or "per_shape",
+                                    args.linking or "full", args.local_clearance_mm)
         else:
             data, result = check(args.job, args.phase)
         print(coupon_summary(data, result, args.phase, JobPaths.existing(args.job, coupon=True)))

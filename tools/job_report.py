@@ -72,6 +72,11 @@ def coupon_summary(review, result, phase, paths):
         f"{review['spindle_strategy']} ({path['spindle_cycles']} spindle cycles)",
         f"  Exact path PASS, {path['rings']} rings, {path['tabs']} nominal exterior tabs",
     ]
+    if "linking" in review:
+        height = review["local_clearance_mm"]
+        detail = f"Z {height:+g} mm" if height is not None else "at cutting depth"
+        lines.append(f"  EXPERIMENTAL {review['linking']}: {path['links']} links {detail}, "
+                     f"{path['transfers']} full-height transfers. Verify clearance and chip removal.")
     screens = [("cut", result["cut_screen"])]
     if phase != "prepare":
         screens.append(("air", result["air_screen"]))

@@ -211,3 +211,94 @@ class CouponTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 coupon.prepare(job)
             self.assertFalse(job.exists())
+
+
+class PocketLinkTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = continuous_export(synthetic(), coupon.PROFILE)
+        cls.radial = coupon.linked_export(cls.source, "radial")
+        cls.local = coupon.linked_export(cls.source, "local", 1)
+
+    def test_transitions_and_coverage(self):
+        for mode, clearance, code in (("radial", None, self.radial), ("local", 1, self.local)):
+            path = coupon.screen_path(code, coupon.layout(), "continuous", mode, clearance)
+            self.assertEqual((path["rings"], path["transfers"], path["tabs"]), (155, 32, 4))
+            self.assertEqual(code.count("G0 Z12\n"), 32)
+            for old, new in (
+                    ("G1 X37.8 Y41.0", "G0 X37.8 Y41.0"),
+                    ("G1 X37.8 Y41.0", "G1 X37.8 Y41.0 Z-1"),
+                    ("G1 X37.8 Y41.0", "G1 X37.4 Y41.0"),
+                    ("G1 X37.8 Y41.0", "G1 X38.1 Y41.0"),
+                    ("G1 X37.8 Y41.0", "G1 X50.6 Y41.0"),
+                    ("G2 X36.600", "G2 X36.610"),
+                    ("G0 Z12\nG0 X50.600", "G1 Z1\nG1 X50.600"),
+                    ("G0 Z12\nG0 X37.400 Y41.0\nG0 Z1\nG1 Z-1\n",
+                     "G1 X37.400 Y41.0\nG1 Z-1\n"),
+                    ("G1 Z-1.4", "G1 Z-1.5"),
+                    ("G0 Z12\nM5", "G1 Z1\nM5")):
+                bad = code.replace(old, new, 1)
+                with self.subTest(mode=mode, old=old, new=new):
+                    self.assertNotEqual(code, bad)
+                    with self.assertRaises(ValueError):
+                        coupon.screen_path(bad, coupon.layout(), "continuous", mode, clearance)
+
+    def test_reject_nonradial_even_with_valid_circles(self):
+        # Rotate the entire second ring by 180 degrees, retaining coverage.
+        original = ("G0 X37.800 Y41.0\nG0 Z1\nG1 Z-0.5\nF250\n"
+                    "G2 X36.200 Y41.0 I-0.800 J0\nG2 X37.800 Y41.0 I0.800 J0")
+        opposite = ("G0 X36.200 Y41.0\nG0 Z1\nG1 Z-0.5\nF250\n"
+                    "G2 X37.800 Y41.0 I0.800 J0\nG2 X36.200 Y41.0 I-0.800 J0")
+        rotated = self.source.replace(original, opposite, 1)
+        coupon.screen_path(rotated, coupon.layout(), "continuous")
+        with self.assertRaisesRegex(ValueError, "radial"):
+            coupon.linked_export(rotated, "radial")
+
+    def test_clearance_and_feed(self):
+        for height in (None, False, -1, 0, .9, 1.0001, 12, float("nan"), float("inf")):
+            with self.subTest(height=height), self.assertRaises(ValueError):
+                coupon.linked_export(self.source, "local", height)
+        for args in (("per_shape", "local", 1), ("continuous", "radial", 1),
+                     ("continuous", "unknown", None)):
+            with self.assertRaises(ValueError):
+                coupon.check_linking(*args)
+        custom = coupon.linked_export(self.source, "local", 1.25)
+        self.assertEqual(custom.count("G1 Z1.25\n"), 125)
+        for old, new in (("G1 Z1.25", "G1 Z0"), ("G1 Z1.25", "G1 Z1"),
+                         ("F40\nG1 Z-0.5\nF250\nG2 X36.200", "F40\nG1 Z-1\nF250\nG2 X36.200")):
+            bad = custom.replace(old, new, 1)
+            self.assertNotEqual(custom, bad)
+            with self.assertRaises(ValueError):
+                coupon.screen_path(bad, coupon.layout(), "continuous", "local", 1.25)
+        with self.assertRaises(ValueError):
+            coupon.screen_path(self.radial.replace("F40\nG1 X", "F250\nG1 X", 1),
+                               coupon.layout(), "continuous", "radial")
+
+    def test_linked_artifact_binding(self):
+        def export(src, dst, **kwargs):
+            dst.write_text(self.source)
+            return "mock"
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(coupon, "export_review", export):
+            job = Path(tmp) / "test"
+            manifest = coupon.prepare(job, "continuous", "local", 1)
+            self.assertEqual(manifest["path"]["links"], 125)
+            review = job / "evidence/review.json"
+            for change in (dict(linking="full"), dict(local_clearance_mm=2), dict(schema_version=2)):
+                review.write_text(coupon.json_text(dict(manifest, **change)))
+                with self.assertRaises(ValueError):
+                    coupon.check(job, "air")
+            review.write_text(coupon.json_text(manifest))
+            (job / "test_milling.nc").write_text(self.radial)
+            with self.assertRaises(ValueError):
+                coupon.check(job, "air")
+
+    def test_comparison(self):
+        from compare_pocket_links import compare
+        rows = compare(synthetic())
+        for mode, motions, saved in (("local", 950, 2750), ("radial", 700, 3355)):
+            self.assertEqual(rows[mode]["values"]["motions"], motions)
+            self.assertEqual(rows[mode]["delta_from_baseline"]["vertical_mm"], -saved)
+            self.assertEqual(rows[mode]["delta_from_baseline"]["arcs"], 0)
+            self.assertLess(rows[mode]["values"]["estimated_s"], rows["continuous"]["values"]["estimated_s"])
+        self.assertEqual(rows["continuous"]["delta_from_baseline"]["estimated_s"], -310)
