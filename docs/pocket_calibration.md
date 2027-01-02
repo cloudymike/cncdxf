@@ -16,10 +16,10 @@ generates temporary review geometry and discards its NC.
 Owner-reported on 2027-01-01. The 1.6 mm cutter cleared all six pockets
 in the successful 39:24 coupon run. All four exterior tabs stayed intact.
 The job used 155 rings, 156 starts with 2 s dwells and full +12 mm
-retractions. Dimensions, edge quality, cleanup and the actual file hash
-were not reported. The [calibration log](../tests/calibration_results.csv)
-uses the fixed coupon profile for setup fields and leaves dimensional
-acceptance pending.
+retractions. See the [physical record](results/pocket_40mm_test01_2027-01-01.md)
+for dimensions, hashes, minor fuzz, chip buildup and measurement limits.
+The [experimental linking comparison](pocket_linking.md) keeps this baseline
+and requires a separate opt-in for reduced retracts.
 
 The proposed continuous comparison removes 155 dwells, or 310 s (5:10)
 of programmed waiting. Actual elapsed time, heat, chip evacuation and
